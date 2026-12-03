@@ -799,5 +799,14 @@ function mnem(t){mt=t||mt;G=null;curW=null;const w=W[mt],kana=mt!=='kanji';
  ${w.groups.map((n,gi)=>`<section class="grp"><div class="gh on" style="cursor:default">${n}${mt==='kanji'?`<span class="bdg">${KT[gi]}</span>`:''}</div><div class="mng">${w.items.filter(i=>i.g===gi).map(card).join('')}</div></section>`).join('')}`}
 home();
 </script>
+<script>
+/* ===== v7: pomůcka po chybné odpovědi ===== */
+const _sub6=submit;submit=function(v){if(!G||G.done)return _sub6(v);const c0=G.combo,it=G.q.it;_sub6(v);
+ if(!G.done||G.combo>c0||G.mode==='time'||G.mode==='read'||!(G.w.kana||G.k==='kanji'))return;
+ const t=mtext(it.q);if(!t&&!EM[it.q])return;
+ const eq=EQ[it.q]?`<div class="eq">${EQ[it.q].split('+').map(p=>`<i class="jp">${p}</i>`).join('+')}=<i class="jp">${it.q}</i></div>`:'';
+ const h=`<div class="mc" style="margin-top:12px"><span class="vz"><span class="c jp">${it.q}</span><em>${EM[it.q]||''}</em></span><span><b>🧠 Jak si to zapamatovat</b><br>${t}${eq}</span></div>`;
+ const r=$('#fb .row');if(r)r.insertAdjacentHTML('beforebegin',h);else $('#fb').insertAdjacentHTML('beforeend',h)};
+</script>
 </body>
 </html>
