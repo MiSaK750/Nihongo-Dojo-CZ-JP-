@@ -557,5 +557,247 @@ const _h4=home;home=function(){_h4();const a=$('#app'),io=a.querySelector('.io')
  a.querySelectorAll('h2').forEach(h=>{if(/lekce/.test(h.textContent)){h.textContent='Sensei radí';h.insertAdjacentHTML('afterend',`<p class="sub" style="margin-bottom:10px">${senseiSays()}</p>`)}})};
 home();
 </script>
+<style>
+.mc{display:flex;gap:12px;align-items:center;text-align:left;background:var(--washi);color:var(--sumi);border-radius:10px;padding:10px 12px;border-bottom:4px solid #b9ae95}
+.mc:hover{transform:translateY(-2px)}.mc .c{font-size:2.4rem;line-height:1;min-width:2.6rem;text-align:center}
+.mc span+span{font-size:.88rem;line-height:1.35}.tp{display:block;margin-top:4px;color:#7a5a00}
+.mng{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.ghost.act{background:var(--kin);color:var(--sumi)}.bdg{font-size:.72rem;background:var(--hanko);color:var(--washi);padding:2px 8px;border-radius:10px;margin-left:8px}
+</style>
+<script>
+/* ===== v5 ===== */
+const AN2=[[6,"あらあら","ara ara","ale ale / jéje (klidně pobavené)"],[6,"やれやれ","yare yare","ach jo / to zas bude"],[6,"へえ","hee","fakt? / zajímavé"],[6,"おい","oi","hej!"],[6,"こら","kora","no tak! (okřiknutí)"],[6,"は？","ha","cože?! / co to meleš?"],[6,"しまった","shimatta","sakra / zkazil jsem to"],[6,"よし","yoshi","dobře! jdeme na to!"],
+[7,"かわいい","kawaii","roztomilý"],[7,"かっこいい","kakkoii","hustý / frajer"],[7,"うざい","uzai","otravný"],[7,"うるさい","urusai","otravný / buď zticha!"],[7,"きもい","kimoi","nechutný / divný"],[7,"へんたい","hentai","úchyl / zvrhlík"],[7,"ツンデレ","tsundere","navenek odměřený/á, uvnitř měkký/á"],[7,"おにいちゃん","onii-chan","bráška"],[7,"おねえちゃん","onee-chan","sestřička"],
+[8,"まかせろ","makasero","nech to na mně!"],[8,"いくぞ","ikuzo","jdeme! / vyrážíme!"],[8,"とまれ","tomare","stůj!"],[8,"にげろ","nigero","uteč!"],[8,"たすけて","tasukete","pomoc!"],[8,"ふざけるな","fuzakeruna","neblbni! / nedělej si srandu"],[8,"ゆるさない","yurusanai","tohle ti neodpustím!"],[8,"おわりだ","owari da","je konec!"],
+[9,"いただきます","itadakimasu","dobrou chuť (před jídlem)"],[9,"ごちそうさま","gochisousama","díky za jídlo (po jídle)"],[9,"ただいま","tadaima","jsem doma!"],[9,"おかえり","okaeri","vítej doma!"],[9,"いってきます","ittekimasu","už jdu / odcházím!"],[9,"いってらっしゃい","itterasshai","měj se / šťastnou cestu!"],[9,"おつかれさま","otsukaresama","dobrá práce / díky za dnešek"],[9,"がんばって","ganbatte","drž se / makej / hodně štěstí!"],[9,"しょうがない","shouganai","nedá se nic dělat"]];
+W.anime.items.push(...mkI('a',AN2));W.anime.groups.push("Reakce a citoslovce II","Vztahy a emoce II","Souboje a odhodlání","Domov a škola (klasika)");
+const KN2=[[3,"中","naka","střed, uvnitř"],[3,"出","deru","vyjít"],[3,"入","hairu","vstoupit"],[3,"行","iku","jít"],[3,"来","kuru","přijít"],[3,"見","miru","vidět"],[3,"食","taberu","jíst"],[3,"言","iu","říct"],[3,"私","watashi","já"],[3,"何","nani","co"],[3,"今","ima","teď"],[3,"時","toki","čas"],[3,"本","hon","kniha, základ"],[3,"学","gaku","učení"],[3,"生","sei / ikiru","život"],[3,"気","ki","duch, nálada"],
+[4,"心","kokoro","srdce"],[4,"魔","ma","démon, magie"],[4,"剣","ken","meč"],[4,"敵","teki","nepřítel"],[4,"死","shi","smrt"],[4,"命","inochi","život"],[4,"守","mamoru","chránit"],[4,"戦","tatakau","bojovat"],[4,"勝","katsu","vyhrát"],[4,"負","makeru","prohrát"],[4,"夢","yume","sen"],[4,"仲","naka","vztah, parta"],[4,"世","yo","svět, generace"],[4,"界","kai","hranice, svět"],[4,"神","kami","bůh"],[4,"王","ou","král"],
+[5,"鬱","utsu","deprese"],[5,"龍","ryuu","drak (starší tvar 竜)"],[5,"薔","bara","růže (薔薇)"],[5,"憧","akogare","touha, obdiv"],
+[6,"日本","nihon","Japonsko"],[6,"大人","otona","dospělý"],[6,"火山","kazan","sopka"],[6,"出口","deguchi","východ"],[6,"入口","iriguchi","vchod"],[6,"友人","yuujin","přítel"],[6,"女子","joshi","dívka"],[6,"男子","danshi","chlapec"],[6,"一人","hitori","jeden člověk / sám"],[6,"二人","futari","dva lidé"]];
+W.kanji.items.push(...mkI('j',KN2));W.kanji.groups.push("Základy 2: vídáš všude","Časté v anime","Vzácné, spíš zapomnění","Složená slova z kanji");
+/* pomůcky */
+const MN={};
+`あ Áá! Člověk s rozpaženýma rukama zívá a nad hlavou má čepici.
+い Dvě tyčky vedle sebe: „íí“, jako dva prsty vzhůru.
+う Uuu: ucho (u) s čárkou nad ním.
+え Exotický pták se zobákem nahoře a rozpaženými křídly.
+お Oooo! Překvapený muž s čepicí a kapkou potu.
+か KAmínek (tečka) a rozmáchlá ruka karatisty.
+き Klíč (key) se dvěma zuby.
+く Kukačka: otevřený zobák ke kukání.
+け KEcka: botka s tkaničkou a pruhem.
+こ Dvě KOlejnice pod sebou.
+さ Sáček s mašličkou nahoře.
+し Rybářský háček: ši-ši, ticho, ryby!
+す Suši ve smyčce: proužek rýže zavázaný na uzel.
+せ Seno na vidlích s ostrým rohem vpravo.
+そ Šev (so): klikatá nit jedním tahem.
+た Vypadá jako písmena „t“ a „a“ vedle sebe: ta.
+ち Pětka s čepicí: chi, číslice 5 se šklebí.
+つ Vlna tsunami (tsu-nami) míří k pobřeží.
+て Te = ruka: dlaň se zvednutým prstem.
+と Palec na noze (toe) zaražený hřebíkem.
+な Klečící jeptiška (nun) při modlitbě: na.
+に Koleno (knee) a dvě čárky jako obvaz: ni.
+ぬ Nudle (noodle) zamotané do smyčky.
+ね Neko: kočka s ocasem stočeným do smyčky.
+の NO: zákazová značka, kruh dokola.
+は Ha-ha: smích, svislá čára a smyčka jako ústa.
+ひ Hihi: ušklíbnutí, ústa na jedné straně.
+ふ Fuji: sopka s oblakem páry nad kráterem.
+へ Hej, kopec! Jedna střecha, jedna čára: he.
+ほ Jako は, ale s plotem navíc: ho, ohrada.
+ま Máma s mašlí a copem.
+み Mi = 21 (číslice) napsaná klikatě.
+む Mu: kráva (múú) s rohem a ocasem.
+め Me = oko: očko s řasou a panenkou.
+も Mo-ře: dva rybářské háčky na jedné udici.
+や Ya: jak (yak) s rohy ve větru.
+ゆ Yu: ryba v akváriu se smyčkou.
+よ Yo-yo: jojo na provázku.
+ら Ra: králík (rabbit) s dlouhým uchem.
+り Ri: dva rybníčky vedle sebe.
+る Ru: ruleta, kulička běží dokola.
+れ Re: rezavý hák. Jako ね, ale bez smyčky.
+ろ Ro: silnice (road) bez smyčky.
+わ Wa! Wau, slon: hlava a chobot.
+を Wo: wow, tanečnice mává šátkem. Používá se jen jako částice.
+ん N: nůž tvaru „n“, který se vleče na konci slova.
+ア A: Áá, zkosené písmeno A s ocáskem.
+イ I: Dva proužky: „íí“, podobné 亻 (člověk).
+ウ U: Uzavřená střecha a háček: u.
+エ E: Ocelový nosník tvaru E.
+オ O: Osa se šikmým břemenem: o.
+カ Ka: Zkrácené 力 (síla): karatista.
+キ Ki: Klíč (key) se zuby, stonek dolů.
+ク Ku: Kukačka se zobákem, pod ní hák.
+ケ Ke: Kecka se zahnutou špičkou.
+コ Ko: Roh (corner), pravý úhel.
+サ Sa: Sada tří čar nad sebou.
+シ Shi: „Smajlík na boku“: tečky vodorovně, dlouhý tah nahoru.
+ス Su: Suchý zip: háček a smyčka.
+セ Se: Sedlo na zádech koně.
+ソ So: Soví zobák: oba tahy shora dolů.
+タ Ta: Tahání vozíku: hák s čárkou.
+チ Chi: Čapí noha: vodorovná čára a stopa.
+ツ Tsu: Kapky tsunami padají shora dolů.
+テ Te: Tenisová síť: tři čáry.
+ト To: Totem: sloup s větví.
+ナ Na: Nůž zabodnutý do kříže.
+ニ Ni: Dvě čáry = číslo 2 (ni).
+ヌ Nu: Nudle zahnuté do smyčky.
+ネ Ne: Nedělní oltář s křížkem.
+ノ No: Nožík: jedna šikmá čára.
+ハ Ha: Hora z dálky: dvě šikmé čáry.
+ヒ Hi: Hák, na který se věší hi-ho pytel.
+フ Fu: Fujavice: zahnutý tah větru.
+ヘ He: Hebká střecha, stejný tvar jako へ.
+ホ Ho: Hodiny: kříž se dvěma ručičkami.
+マ Ma: Mašle: trojúhelník a křížek.
+ミ Mi: Tři proužky jako míče v řadě.
+ム Mu: Muž s trojúhelníkovým kloboukem.
+メ Me: Meč: dvě zkřížené čáry ×.
+モ Mo: Moučník: hrábě se třemi zuby.
+ヤ Ya: Yak se dvěma rohy.
+ユ Yu: U-turn: otevřený pravý úhel.
+ヨ Yo: Jojo: obrácené E s třemi příčkami.
+ラ Ra: Rampa: čára nad šikmým tahem.
+リ Ri: Rybník: dvě svislé čáry.
+ル Ru: Ruce: dvě dlouhé nohy.
+レ Re: Reflektor: čára s ohybem.
+ロ Ro: Rám: čtverec jako ústa.
+ワ Wa: Wau: U s víčkem.
+ヲ Wo: Wow: vzácné, jen u částice.
+ン N: Nožičky: tečky vodorovně a tah nahoru (n).
+一 Jedna vodorovná čára.
+二 Dvě čáry nad sebou.
+三 Tři čáry nad sebou.
+四 Čtverec s nožkama: čtyři rohy.
+五 Pětka s dvěma plošinami.
+六 Střecha a dvě nohy: roku.
+七 Sedmička převrácená, jako by se kácela.
+八 Dvě čáry rozevřené jako vějíř.
+九 Devítka se zahnutým hákem.
+十 Kříž = plus = deset.
+日 Slunce: okénko s čárou uprostřed.
+月 Měsíc: srpek se dvěma čárkami.
+火 Oheň: člověk se jiskrami po stranách.
+水 Voda: tok s kapkami po stranách.
+木 Strom: kmen, větve a kořeny.
+山 Hora: tři vrcholy.
+川 Řeka: tři proudy.
+大 Člověk s rozpaženýma rukama je velký.
+小 Malý: tečka s dvěma kapkami.
+上 Čára nad čárou: nahoře.
+下 Čára pod čárou: dole.
+人 Člověk: dvě nohy při chůzi.
+目 Oko otočené na výšku, uprostřed panenka.
+口 Ústa: čtverec.
+手 Ruka s prsty.
+力 Svalnatá paže: síla.
+友 Dvě ruce spojené: přítel.
+女 Klečící žena.
+男 Pole (田) a síla (力): muž pracuje na poli.
+子 Dítě s rozpřaženýma rukama.
+中 Čtverec probodnutý šipkou: trefa do středu.
+出 Dvě hory na sobě: vyhrneš se ven.
+入 Šipka míří dovnitř: vstup.
+行 Křižovatka: vyrazit, jít.
+来 Strom (木) a lidé po stranách přicházejí.
+見 Oko (目) na dvou nohách: jde se dívat.
+食 Střecha nad hostinou: jíst.
+言 Ústa (口) pod čárkami řeči: slova.
+私 Obilí (禾) a soukromý háček (ム): moje, já.
+何 Člověk (亻) se ptá, co je 可 (možné): co?
+今 Střecha a jedna čára: tahle chvíle, teď.
+時 Slunce (日) a chrám (寺): odbíjí čas.
+本 Strom (木) s čárou na kořeni: základ, kniha.
+学 Dítě (子) pod střechou: studuje.
+生 Rostlina vyrůstá ze země: život, zrodit se.
+気 Pára nad rýží: duch, nálada.
+心 Srdce se třemi tečkami tepu.
+魔 Pod střechou duch (鬼) s kapkami: démon.
+剣 Dva hroty a meč (刂) po straně.
+敵 Soupeř tlačí zprava: nepřítel.
+死 Večer (夕) a lžíce (匕): konec, smrt.
+命 Střecha, rozkaz a ústa: život je daný rozkaz.
+守 Střecha a ruka (寸): drží ochranu.
+戦 Jednoduchá zbraň (戈) a pole: boj.
+勝 Měsíc, „stavím“ a síla (力): vítězství.
+負 Skořápka a muž s břemenem: ztráta.
+夢 Tráva, oko, střecha a večer: sen v noci.
+仲 Člověk (亻) uprostřed (中): parta.
+世 Tři desítky spojené: generace, svět.
+界 Pole (田) a rozdělení: hranice, svět.
+神 Oltář (礻) a hrom (申): bůh.
+王 Tři čáry spojené svislou: nebe, lidé, země. Král.
+鬱 Hustě zarostlý les: tísnivá deprese.
+龍 Drak s hřebenem a ocasem.
+薔 Tráva (艹) a zeď: růžový keř.
+憧 Srdce (忄) a dítě: toužit, obdivovat.
+日本 Slunce + základ: země, odkud vychází slunce.
+大人 Velký + člověk: dospělý.
+火山 Oheň + hora: sopka.
+出口 Výstup + ústa (otvor): východ.
+入口 Vstup + ústa (otvor): vchod.
+友人 Přítel + člověk.
+女子 Žena + dítě: dívka.
+男子 Muž + dítě: chlapec.
+一人 Jedna + člověk. Čtení hitori je výjimka.
+二人 Dva + člověk. Čtení futari je výjimka.`.split('\n').forEach(l=>{const i=l.indexOf(' ');MN[l.slice(0,i)]=l.slice(i+1)});
+function mtext(q){if(MN[q])return MN[q];const d=q.normalize('NFD');
+ if(d.length===2&&d[1]==='\u3099')return`${d[0]} + tenten ゛: hláska se „rozezní“ (k→g, s→z, t→d, h→b).`;
+ if(d.length===2&&d[1]==='\u309A')return`${d[0]} + maru ゜: h se změní na p.`;
+ if(q.length===2&&/[ゃゅょャュョ]/.test(q[1]))return`${q[0]} + malé ${q[1]}: dvě části se čtou jako jedna slabika.`;return''}
+const KT=['Základ','Základ','Základ','Základ','Časté v anime','Vzácné','Složená'];
+let mt='hira';
+function mnem(t){mt=t||mt;G=null;curW=null;
+ const tip=q=>{const c=CF.find(c=>c[0].includes(q));return c?`<small class="tp">💡 ${c[1]}</small>`:''};
+ const card=it=>`<button class="mc" onclick="speak('${it.q}')"><span class="c jp">${it.q}</span><span><b>${it.r}</b>${mt==='kanji'?' · '+it.a:''}<br>${mtext(it.q)}${tip(it.q)}</span></button>`;
+ const w=W[mt];
+ $('#app').innerHTML=`<button class="back" onclick="home()">← Zpět</button><h1 class="jp">Pomůcky k zapamatování</h1>
+ <p class="sub">Vlastní asociace, jak si znaky vybavit. Jsou mimo lekce, klikni na kartu a uslyšíš výslovnost. ${mt==='kanji'?'Kanji jsou řazená podle důležitosti a seznam se bude rozšiřovat podle toho, co se opravdu objevuje v anime.':''}</p>
+ <div class="tools">${[['hira','Hiragana'],['kata','Katakana'],['kanji','Kanji']].map(x=>`<button class="ghost ${x[0]===mt?'act':''}" onclick="mnem('${x[0]}')">${x[1]}</button>`).join('')}</div>
+ ${w.groups.map((n,gi)=>`<section class="grp"><div class="gh on" style="cursor:default">${n}${mt==='kanji'?`<span class="bdg">${KT[gi]}</span>`:''}</div><div class="mng">${w.items.filter(i=>i.g===gi).map(card).join('')}</div></section>`).join('')}`}
+const _dt5=det;det=function(i){_dt5(i);const w=W[curW],it=w.items[i],t=(w.kana||curW==='kanji')?mtext(it.q):'';if(t){const e=$('#det>div:last-child');if(e)e.insertAdjacentHTML('beforeend',`<div style="margin-top:6px;font-size:.9rem">🧠 ${t}</div>`)}};
+const _ow5=openW;openW=function(k){_ow5(k);if(['hira','kata','kanji'].includes(k))$('.tools').insertAdjacentHTML('beforeend',`<button class="ghost" onclick="mnem('${k}')">🧠 Pomůcky</button>`)};
+const _h5=home;home=function(){_h5();const h=$('.hero');if(h)h.insertAdjacentHTML('afterend','<button class="ghost" style="margin:-4px 0 18px" onclick="mnem()">🧠 Pomůcky k zapamatování znaků (mimo lekce)</button>')};
+home();
+</script>
+<style>
+.vz{position:relative;width:66px;height:66px;flex:none;display:grid;place-items:center;background:#fff;border-radius:10px;border:2px solid #cfc4aa}
+.vz .c{font-size:2.3rem;min-width:0;transition:.25s}
+.vz em{position:absolute;right:-8px;bottom:-9px;font-size:1.35rem;font-style:normal;transition:.25s;line-height:1}
+.mc.on .vz .c{opacity:.1;transform:scale(.7)}
+.mc.on .vz em{right:50%;bottom:50%;transform:translate(50%,50%) scale(2.2)}
+.cfr{background:#ffffff0f;border-radius:10px;padding:12px;margin-bottom:10px}.cft{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.cfc{background:var(--washi);color:var(--sumi);border-radius:10px;padding:6px 14px;text-align:center}
+.cfc .jp{font-size:2.8rem;display:block;line-height:1.1}.cfc small{color:#5b5a6e}
+.cfr>small{color:var(--mute);line-height:1.4;display:block}
+.eq{display:flex;gap:4px;align-items:center;margin-top:5px;font-weight:700}.eq i{font-style:normal;background:#efe6cf;border-radius:6px;padding:0 8px;font-size:1.2rem}
+</style>
+<script>
+/* ===== v6: vizualizace pomůcek ===== */
+const EM={},EQ={};
+`あ 🥱 い ✌️ う 👂 え 🦜 お 😲 か 🥋 き 🔑 く 🐦 け 👟 こ 🛤️ さ 🛍️ し 🎣 す 🍣 せ 🌾 そ 🧵 た 🔤 ち 5️⃣ つ 🌊 て ✋ と 🦶 な 🙏 に 🦵 ぬ 🍜 ね 🐱 の 🚫 は 😂 ひ 😏 ふ 🗻 へ ⛰️ ほ 🚧 ま 👩 み 🔢 む 🐄 め 👁️ も ⚓ や 🐂 ゆ 🐟 よ 🪀 ら 🐰 り 🏞️ る 🎰 れ 🪝 ろ 🛣️ わ 🐘 を 💃 ん 🔪
+ア 🅰️ イ 🧍 ウ 🏠 エ 🏗️ オ 🛠️ カ 💪 キ 🗝️ ク 🐦 ケ 👟 コ 📐 サ ☰ シ 😊 ス 🧷 セ 🐴 ソ 🦉 タ 🛒 チ 🦩 ツ 💧 テ 🎾 ト 🪵 ナ 🔪 ニ 2️⃣ ヌ 🍜 ネ ⛩️ ノ 🗡️ ハ ⛰️ ヒ 🪝 フ 🌬️ ヘ 🛖 ホ 🕐 マ 🎀 ミ ⚽ ム 🧔 メ ⚔️ モ 🧁 ヤ 🐂 ユ ↪️ ヨ 🪀 ラ 🎢 リ 🏞️ ル 🙌 レ 🔦 ロ 🖼️ ワ 😮 ヲ 🤩 ン 🐾
+一 ➖ 二 🟰 三 ☰ 四 4️⃣ 五 5️⃣ 六 6️⃣ 七 7️⃣ 八 8️⃣ 九 9️⃣ 十 ➕ 日 ☀️ 月 🌙 火 🔥 水 💧 木 🌳 山 ⛰️ 川 🏞️ 大 🙆 小 🤏 上 ⬆️ 下 ⬇️ 人 🚶 目 👁️ 口 👄 手 ✋ 力 💪 友 🤝 女 👩 男 👨 子 🧒
+中 🎯 出 🚪 入 ➡️ 行 🚦 来 🏃 見 👀 食 🍚 言 💬 私 🙋 何 ❓ 今 ⏰ 時 🕰️ 本 📖 学 🎓 生 🌱 気 ✨
+心 ❤️ 魔 😈 剣 ⚔️ 敵 👹 死 💀 命 🫀 守 🛡️ 戦 🤺 勝 🏆 負 😞 夢 💭 仲 👫 世 🌍 界 🌐 神 🌟 王 👑 鬱 🌧️ 龍 🐉 薔 🌹 憧 🤩
+日本 🗾 大人 🧑‍💼 火山 🌋 出口 🚪 入口 🔓 友人 🫂 女子 👧 男子 👦 一人 🧍 二人 👭`.trim().split(/\s+/).forEach((x,i,a)=>{if(i%2===0)EM[x]=a[i+1]});
+`男 田+力 私 禾+ム 何 亻+可 時 日+寺 本 木+一 学 子+冖 仲 亻+中 神 礻+申 死 夕+匕 守 宀+寸 界 田+介 見 目+儿 来 木+人 憧 忄+童 戦 単+戈 日本 日+本 大人 大+人 火山 火+山 出口 出+口 入口 入+口 友人 友+人 女子 女+子 男子 男+子 一人 一+人 二人 二+人`.split(' ').forEach((x,i,a)=>{if(i%2===0)EQ[x]=a[i+1]});
+function mnem(t){mt=t||mt;G=null;curW=null;const w=W[mt],kana=mt!=='kanji';
+ const tip=q=>{const c=CF.find(c=>c[0].includes(q));return c?`<small class="tp">💡 ${c[1]}</small>`:''};
+ const eq=q=>EQ[q]?`<div class="eq">${EQ[q].split('+').map(p=>`<i class="jp">${p}</i>`).join('+')}=<i class="jp">${q}</i></div>`:'';
+ const card=it=>`<button class="mc" onclick="this.classList.toggle('on');speak('${it.q}')"><span class="vz"><span class="c jp">${it.q}</span><em>${EM[it.q]||''}</em></span><span><b>${it.r}</b>${kana?'':' · '+it.a}<br>${mtext(it.q)}${eq(it.q)}${tip(it.q)}</span></button>`;
+ const cfs=kana?CF.filter(c=>(c[0].charCodeAt(0)>=0x30A0)===(mt==='kata')):[];
+ const pair=cfs.length?`<section class="grp"><div class="gh on" style="cursor:default">Zrádní dvojníci vedle sebe</div>${cfs.map(c=>`<div class="cfr"><div class="cft">${[...c[0]].map(ch=>{const it=w.items.find(i=>i.q===ch);return`<div class="cfc"><span class="jp">${ch}</span><small>${it?it.r:''} ${EM[ch]||''}</small></div>`}).join('')}</div><small>${c[1]}</small></div>`).join('')}</section>`:'';
+ $('#app').innerHTML=`<button class="back" onclick="home()">← Zpět</button><h1 class="jp">Pomůcky k zapamatování</h1>
+ <p class="sub">Každý znak má obrázek. Klikni na kartu: znak se promění v obrázek a přehraje se výslovnost. ${kana?'':'U složených kanji je vidět, z čeho se skládají. Kanji jsou řazená podle důležitosti.'}</p>
+ <div class="tools">${[['hira','Hiragana'],['kata','Katakana'],['kanji','Kanji']].map(x=>`<button class="ghost ${x[0]===mt?'act':''}" onclick="mnem('${x[0]}')">${x[1]}</button>`).join('')}</div>${pair}
+ ${w.groups.map((n,gi)=>`<section class="grp"><div class="gh on" style="cursor:default">${n}${mt==='kanji'?`<span class="bdg">${KT[gi]}</span>`:''}</div><div class="mng">${w.items.filter(i=>i.g===gi).map(card).join('')}</div></section>`).join('')}`}
+home();
+</script>
 </body>
 </html>
