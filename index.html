@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nihongo Dojo – hiragana, katakana, anime slovíčka, kanji</title>
+<style>
+:root{--ai:#14183a;--ai2:#222a5e;--washi:#f3ead8;--sumi:#1b1b2a;--hanko:#d6372f;--sakura:#f6a6c1;--kin:#e8b64a;--matcha:#6fbf8e;--mute:#a9aed6}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{font-family:"Segoe UI",system-ui,sans-serif;color:var(--washi);background:radial-gradient(1200px 700px at 80% -10%,#3a3f8f 0,transparent 60%),radial-gradient(900px 600px at -10% 110%,#5a2a5e 0,transparent 55%),var(--ai);background-attachment:fixed}
+.jp{font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP","MS Mincho",serif;font-weight:700}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+:focus-visible{outline:3px solid var(--kin);outline-offset:2px}
+.petal{position:fixed;top:-30px;width:12px;height:9px;background:var(--sakura);border-radius:80% 0 80% 0;opacity:.55;pointer-events:none;animation:fall linear infinite;z-index:0}
+@keyframes fall{to{transform:translate(80px,110vh) rotate(540deg)}}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:10px 18px;background:rgba(20,24,58,.88);backdrop-filter:blur(8px);border-bottom:1px solid #ffffff1a}
+.logo{display:flex;align-items:center;gap:10px;background:none;font-size:1.05rem;font-weight:700}
+.logo b{display:grid;place-items:center;width:38px;height:38px;background:var(--hanko);color:var(--washi);border-radius:6px;font-size:1.3rem;transform:rotate(-4deg)}
+.lv{flex:1;max-width:340px;margin-left:auto}
+.lv small{display:flex;justify-content:space-between;color:var(--mute);font-size:.8rem;margin-bottom:3px}
+.bar{height:9px;background:#ffffff1f;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sakura),var(--kin));border-radius:9px;transition:width .5s}
+.pill{background:#ffffff14;padding:6px 11px;border-radius:20px;font-size:.9rem;white-space:nowrap}
+main{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:26px 18px 60px}
+h1{font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.15;margin-bottom:8px}
+.sub{color:var(--mute);max-width:60ch;line-height:1.5;margin-bottom:22px}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:22px;color:var(--mute);font-size:.9rem}
+.path span{background:#ffffff12;padding:4px 10px;border-radius:14px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.world{text-align:left;background:var(--washi);color:var(--sumi);border-radius:14px 14px 14px 4px;padding:18px;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s;box-shadow:0 6px 0 #0006}
+.world:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 12px 0 #0006}
+.world .ic{font-size:4rem;line-height:1;color:var(--ai2)}
+.world h3{margin:8px 0 2px;font-size:1.15rem}
+.world p{font-size:.85rem;color:#5b5a6e;min-height:2.6em;line-height:1.3}
+.world .bar{background:#1b1b2a22;margin-top:12px}
+.world .bar i{background:var(--hanko)}
+.world em{font-style:normal;font-size:.78rem;color:#5b5a6e;display:block;margin-top:4px}
+.tag{position:absolute;top:12px;right:12px;font-size:.7rem;background:var(--ai2);color:var(--washi);padding:3px 8px;border-radius:10px}
+.back{background:#ffffff14;padding:8px 14px;border-radius:20px;margin-bottom:16px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.ghost{background:#ffffff14;padding:8px 14px;border-radius:20px}
+.ghost:hover{background:#ffffff26}
+.play{background:var(--hanko);color:var(--washi);font-weight:700;font-size:1.15rem;padding:14px 34px;border-radius:12px;box-shadow:0 5px 0 #7d1812;transition:transform .1s}
+.play:hover{transform:translateY(-2px)}.play:active{transform:translateY(3px);box-shadow:0 2px 0 #7d1812}
+.det{display:flex;align-items:center;gap:18px;min-height:96px;background:#ffffff0f;border-radius:14px;padding:12px 18px;margin-bottom:10px}
+.det .big{font-size:4rem;line-height:1;background:var(--washi);color:var(--sumi);border-radius:8px;padding:6px 16px}
+.grp{margin-top:18px}
+.gh{display:flex;align-items:center;gap:10px;background:none;color:var(--mute);margin-bottom:8px;font-size:.95rem}
+.chk{width:22px;height:22px;border-radius:5px;border:2px solid var(--mute);display:grid;place-items:center;font-size:.8rem;color:transparent}
+.on .chk{background:var(--kin);border-color:var(--kin);color:var(--sumi)}
+.on{color:var(--washi)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:9px}
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cell{background:var(--washi);color:var(--sumi);border-radius:8px;padding:8px 4px 6px;text-align:center;position:relative;transition:transform .12s;border-bottom:4px solid #b9ae95}
+.cell:hover{transform:translateY(-3px)}
+.cell .c{font-size:1.9rem;line-height:1.2}.wide .cell .c{font-size:1.5rem}
+.cell small{display:block;font-size:.72rem;color:#5b5a6e}
+.m1,.m2{border-bottom-color:var(--sakura)}.m3,.m4{border-bottom-color:var(--kin)}
+.m5{border-bottom-color:var(--matcha)}
+.m5::after,.m3::after{content:"✓";position:absolute;top:3px;right:5px;font-size:.7rem;font-weight:700;color:var(--hanko)}
+.m5::after{content:"印";width:18px;height:18px;line-height:18px;background:var(--hanko);color:var(--washi);border-radius:3px;font-size:.65rem;top:2px;right:2px}
+.hud{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.hud .bar{flex:1;height:12px}
+.hearts{color:var(--hanko);font-size:1.4rem;letter-spacing:2px;white-space:nowrap}
+.qcard{background:var(--washi);color:var(--sumi);border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 8px 0 #0006;animation:pop .25s}
+@keyframes pop{from{transform:scale(.96);opacity:.4}}
+.pr{color:#5b5a6e;margin-bottom:6px}
+.qbig{font-size:clamp(4rem,16vw,7rem);line-height:1.1;margin:4px 0 18px}
+.qbig.sm{font-size:clamp(2.2rem,8vw,3.4rem)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{background:#fff;border:2px solid #cfc4aa;border-radius:12px;padding:16px 8px;font-size:1.3rem;color:var(--sumi);transition:transform .1s,background .15s}
+.opt.jp{font-size:2rem}
+.opt:hover:not(:disabled){transform:translateY(-2px);border-color:var(--ai2)}
+.opt.ok{background:var(--matcha);border-color:#3f8f63;color:#0d2a1a}
+.opt.bad{background:#f1a19b;border-color:var(--hanko);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.ti{width:100%;font:inherit;font-size:1.6rem;text-align:center;padding:12px;border-radius:12px;border:2px solid #cfc4aa;background:#fff;color:var(--sumi)}
+.fb{min-height:70px;margin-top:16px;line-height:1.5}
+.fb .good{color:#2e7d4f;font-weight:700;font-size:1.2rem}.fb .nope{color:var(--hanko);font-weight:700;font-size:1.2rem}
+.combo{color:var(--hanko);font-weight:700}
+.res{text-align:center}
+.stars{font-size:3.4rem;letter-spacing:8px;color:var(--kin);margin:10px 0}
+.stars .off{color:#ffffff30}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--kin);color:var(--sumi);padding:10px 20px;border-radius:24px;font-weight:700;z-index:20;animation:pop .25s}
+@media(max-width:560px){header{flex-wrap:wrap}.lv{order:5;max-width:none;flex-basis:100%}.logo span{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <button class="logo" onclick="home()" aria-label="Domů"><b class="jp">道</b><span>Nihongo Dojo</span></button>
+  <div class="lv"><small><span id="lvt"></span><span id="lvx"></span></small><div class="bar"><i id="lvb"></i></div></div>
+  <div class="pill" id="stk"></div>
+  <button class="pill" id="snd" onclick="S.snd=!S.snd;save();hud()" title="Zvuk výslovnosti"></button>
+</header>
+<main id="app"></main>
+
+<script>
+const $=s=>document.querySelector(s);
+let S={xp:0,streak:0,last:'',m:{},snd:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem('nd')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('nd',JSON.stringify(S))}catch(e){}};
+const rnd=n=>Math.floor(Math.random()*n);
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const kata=s=>[...s].map(c=>c===' '?c:String.fromCharCode(c.charCodeAt(0)+96)).join('');
+
+/* ---------- DATA ---------- */
+const KG=[
+["Samohlásky","あ い う え お","a i u e o"],["K","か き く け こ","ka ki ku ke ko"],["S","さ し す せ そ","sa shi su se so"],
+["T","た ち つ て と","ta chi tsu te to"],["N","な に ぬ ね の","na ni nu ne no"],["H","は ひ ふ へ ほ","ha hi fu he ho"],
+["M","ま み む め も","ma mi mu me mo"],["Y","や ゆ よ","ya yu yo"],["R","ら り る れ ろ","ra ri ru re ro"],
+["W a N","わ を ん","wa wo n"],["G (nigori)","が ぎ ぐ げ ご","ga gi gu ge go"],["Z","ざ じ ず ぜ ぞ","za ji zu ze zo"],
+["D","だ で ど","da de do"],["B","ば び ぶ べ ぼ","ba bi bu be bo"],["P (půlkroužek)","ぱ ぴ ぷ ぺ ぽ","pa pi pu pe po"],
+["Yoon 1","きゃ きゅ きょ しゃ しゅ しょ ちゃ ちゅ ちょ","kya kyu kyo sha shu sho cha chu cho"],
+["Yoon 2","にゃ にゅ にょ ひゃ ひゅ ひょ みゃ みゅ みょ りゃ りゅ りょ","nya nyu nyo hya hyu hyo mya myu myo rya ryu ryo"],
+["Yoon 3","ぎゃ ぎゅ ぎょ じゃ じゅ じょ びゃ びゅ びょ ぴゃ ぴゅ ぴょ","gya gyu gyo ja ju jo bya byu byo pya pyu pyo"]];
+const WD=[
+[0,"はい","hai","ano"],[0,"いいえ","iie","ne"],[0,"ありがとう","arigatou","děkuji"],[0,"ごめん","gomen","promiň"],[0,"おはよう","ohayou","dobré ráno"],[0,"こんにちは","konnichiwa","dobrý den"],[0,"さようなら","sayounara","nashledanou"],[0,"ともだち","tomodachi","kamarád"],[0,"せんせい","sensei","učitel"],
+[1,"すごい","sugoi","úžasný"],[1,"かわいい","kawaii","roztomilý"],[1,"ばか","baka","hlupák"],[1,"やった","yatta","hurá"],[1,"まって","matte","počkej"],[1,"だめ","dame","nesmíš / špatně"],[1,"ほんとう","hontou","opravdu"],[1,"うそ","uso","lež"],[1,"すき","suki","mám rád"],[1,"だいじょうぶ","daijoubu","v pořádku"],[1,"たすけて","tasukete","pomoc"],
+[2,"なに","nani","co"],[2,"だれ","dare","kdo"],[2,"なぜ","naze","proč"],[2,"たべる","taberu","jíst"],[2,"みる","miru","dívat se"],[2,"いく","iku","jít"],[2,"みず","mizu","voda"],[2,"ねこ","neko","kočka"],[2,"アニメ","anime","anime"],[2,"ラーメン","raamen","ramen"]];
+const KD=[
+[0,"一","ichi","1"],[0,"二","ni","2"],[0,"三","san","3"],[0,"四","yon","4"],[0,"五","go","5"],[0,"六","roku","6"],[0,"七","nana","7"],[0,"八","hachi","8"],[0,"九","kyuu","9"],[0,"十","juu","10"],
+[1,"日","hi / nichi","slunce, den"],[1,"月","tsuki","měsíc"],[1,"火","hi","oheň"],[1,"水","mizu","voda"],[1,"木","ki","strom"],[1,"山","yama","hora"],[1,"川","kawa","řeka"],[1,"大","dai","velký"],[1,"小","shou","malý"],[1,"上","ue","nahoře"],[1,"下","shita","dole"],
+[2,"人","hito","člověk"],[2,"目","me","oko"],[2,"口","kuchi","ústa"],[2,"手","te","ruka"],[2,"力","chikara","síla"],[2,"友","tomo","přítel"],[2,"女","onna","žena"],[2,"男","otoko","muž"],[2,"子","ko","dítě"]];
+
+function kanaItems(p,conv){const o=[];KG.forEach((g,gi)=>{const c=g[1].split(' '),r=g[2].split(' ');c.forEach((ch,i)=>o.push({id:p+ch,q:conv?kata(ch):ch,a:r[i],r:r[i],g:gi}))});return o}
+const dictItems=(p,d)=>d.map(x=>({id:p+x[1],q:x[1],a:x[3],r:x[2],g:x[0]}));
+const W={
+ hira:{name:"Hiragana",ic:"あ",desc:"46 základních znaků + zvuky s nigori a malé ya/yu/yo. Základ všeho.",tag:"začni tady",typ:1,kana:1,items:kanaItems('h',0),groups:KG.map(g=>g[0])},
+ kata:{name:"Katakana",ic:"ア",desc:"Stejné zvuky, jiný tvar. Cizí slova, jména a efekty v anime.",tag:"druhý krok",typ:1,kana:1,items:kanaItems('k',1),groups:KG.map(g=>g[0])},
+ words:{name:"Anime slovíčka",ic:"話",desc:"Věty a slova, které uslyšíš v každé druhé epizodě.",tag:"po kana",typ:1,wide:1,items:dictItems('w',WD),groups:["Základ","Anime řeč","Otázky a slovesa"]},
+ kanji:{name:"Kanji základy",ic:"漢",desc:"Samostatný svět. Čísla, příroda a lidé. Nic se tu nemíchá s kana.",tag:"samostatně",typ:0,wide:1,items:dictItems('j',KD),groups:["Čísla","Příroda","Lidé a tělo"]}
+};
+const sels={hira:new Set([0]),kata:new Set([0]),words:new Set([0]),kanji:new Set([0])};
+const TITLES=["Nováček","Žák","Student","Genin","Chunin","Jonin","Sensei","Hokage"];
+const lvl=()=>Math.floor(S.xp/150)+1;
+
+/* ---------- UI helpers ---------- */
+function hud(){const l=lvl();$('#lvt').textContent=`Lv ${l} · ${TITLES[Math.min(l-1,TITLES.length-1)]}`;$('#lvx').textContent=`${S.xp%150}/150 XP`;$('#lvb').style.width=(S.xp%150)/1.5+'%';
+ $('#stk').textContent=`🔥 ${S.streak} ${S.streak===1?'den':'dní'}`;$('#snd').textContent=S.snd?'🔊':'🔇'}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function speak(t){if(!S.snd||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.8;speechSynthesis.speak(u)}catch(e){}}
+const pct=k=>{const it=W[k].items;return Math.round(100*it.filter(i=>(S.m[i.id]||0)>=3).length/it.length)};
+let G=null,curW=null;
+
+/* ---------- HOME ---------- */
+function home(){G=null;curW=null;const a=$('#app');
+ a.innerHTML=`<h1 class="jp">Anime bez titulků začíná tady.</h1>
+ <p class="sub">Hraj kola po deseti otázkách, sbírej XP a razítka 印 za zvládnuté znaky. Ke každému znaku se přehraje i výslovnost.</p>
+ <div class="path">Doporučená cesta: <span>Hiragana</span>→<span>Katakana</span>→<span>Anime slovíčka</span>→<span>Kanji (kdykoli zvlášť)</span></div>
+ <div class="worlds">${Object.keys(W).map(k=>`<button class="world" onclick="openW('${k}')"><span class="tag">${W[k].tag}</span><div class="ic jp">${W[k].ic}</div><h3>${W[k].name}</h3><p>${W[k].desc}</p><div class="bar"><i style="width:${pct(k)}%"></i></div><em>Zvládnuto ${pct(k)} %</em></button>`).join('')}</div>`;hud()}
+
+/* ---------- WORLD ---------- */
+function openW(k){curW=k;const w=W[k],a=$('#app');
+ a.innerHTML=`<button class="back" onclick="home()">← Zpět</button><h1 class="jp">${w.name}</h1><p class="sub">${w.desc} Klikni na znak pro výslovnost. Zaškrtni skupiny, které chceš procvičovat.</p>
+ <div class="det" id="det"><span class="sub" style="margin:0">Vyber znak a uslyšíš ho.</span></div>
+ <div class="tools"><button class="play" onclick="start('${k}')">Hrát kolo</button><button class="ghost" onclick="selAll('${k}',1)">Vybrat vše</button><button class="ghost" onclick="selAll('${k}',0)">Zrušit výběr</button></div>
+ <div id="grps"></div>`;drawGrps()}
+function drawGrps(){const k=curW,w=W[k];$('#grps').innerHTML=w.groups.map((n,gi)=>`<section class="grp"><button class="gh ${sels[k].has(gi)?'on':''}" onclick="togG(${gi})"><span class="chk">✓</span>${n}</button><div class="grid ${w.wide?'wide':''}">${w.items.map((it,ii)=>it.g!==gi?'':`<button class="cell m${S.m[it.id]||0}" onclick="det(${ii})"><div class="c jp">${it.q}</div><small>${w.kana?it.r:it.a}</small></button>`).join('')}</div></section>`).join('')}
+function togG(g){const s=sels[curW];s.has(g)?s.delete(g):s.add(g);drawGrps()}
+function selAll(k,on){sels[k]=new Set(on?W[k].groups.map((_,i)=>i):[]);drawGrps()}
+function det(i){const w=W[curW],it=w.items[i];speak(it.q);
+ $('#det').innerHTML=`<div class="big jp">${it.q}</div><div><div style="font-size:1.5rem;font-weight:700">${it.r}</div>${w.kana?'':`<div>${it.a}</div>`}<div class="sub" style="margin:4px 0 0;font-size:.85rem">Úroveň zvládnutí: ${S.m[it.id]||0}/5</div></div>`}
+
+/* ---------- GAME ---------- */
+function start(k){const w=W[k],pool=w.items.filter(i=>sels[k].has(i.g));
+ if(!pool.length)return toast('Vyber aspoň jednu skupinu');
+ G={k,w,pool,n:0,total:10,lives:3,combo:0,xp:0,ok:0,last:null,done:false};next()}
+function pickItem(){let p=G.pool;if(p.length>1)p=p.filter(i=>i!==G.last);const wt=p.map(i=>6-(S.m[i.id]||0));let r=Math.random()*wt.reduce((a,b)=>a+b,0);
+ for(let i=0;i<p.length;i++){r-=wt[i];if(r<=0)return p[i]}return p[0]}
+function mkQ(it){const w=G.w,kinds=['fwd','rev'];if(w.typ)kinds.push('type');const kd=kinds[rnd(kinds.length)];
+ const rev=kd==='rev';let cs=shuf(w.items.filter(x=>x.a!==it.a));if(w.kana)cs.sort((x,y)=>(y.g===it.g)-(x.g===it.g));
+ const opts=shuf([it,...cs.slice(0,3)]).map(x=>rev?x.q:x.a);
+ return{it,kd,opts,ans:rev?it.q:it.a,prompt:kd==='type'?'Napiš romaji (latinkou)':rev?(w.kana?'Najdi správný znak':'Najdi japonsky'):(w.kana?'Jak se to čte?':'Co to znamená?'),big:rev?it.a:it.q,sm:rev&&!w.kana}}
+function next(){if(G.n>=G.total||G.lives<=0)return end();const it=pickItem();G.last=it;G.n++;G.q=mkQ(it);G.done=false;drawQ()}
+function drawQ(){const q=G.q,rev=q.kd==='rev';
+ $('#app').innerHTML=`<div class="hud"><button class="ghost" onclick="home()" aria-label="Ukončit">✕</button><div class="bar"><i style="width:${(G.n-1)/G.total*100}%"></i></div><div class="hearts" aria-label="Životy">${'♥'.repeat(G.lives)}<span style="opacity:.25">${'♥'.repeat(3-G.lives)}</span></div></div>
+ <div class="qcard"><div class="pr">${q.prompt} <span class="combo">${G.combo>1?'🔥 série '+G.combo:''}</span></div>
+ <div class="qbig ${q.sm?'sm':''} ${rev&&G.w.kana?'':'jp'}">${q.big}</div>
+ ${q.kd==='type'?`<input class="ti" id="ti" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Odpověď"><div class="row"><button class="play" id="go" onclick="submit($('#ti').value)">Zkontrolovat</button></div>`
+ :`<div class="opts">${q.opts.map((o,i)=>`<button class="opt ${rev?'jp':''}" data-v="${o}" onclick="submit(this.dataset.v)">${o}</button>`).join('')}</div>`}
+ <div class="fb" id="fb"></div></div>`;
+ const t=$('#ti');if(t)t.focus()}
+const ALT={si:'shi',ti:'chi',tu:'tsu',hu:'fu',zi:'ji',sya:'sha',syu:'shu',syo:'sho',tya:'cha',tyu:'chu',tyo:'cho',zya:'ja',zyu:'ju',zyo:'jo',jya:'ja',jyu:'ju',jyo:'jo',du:'zu',di:'ji'};
+const norm=s=>s.toLowerCase().replace(/[\s'\-]/g,'').replace(/ō|ou/g,'ou').replace(/ā/g,'aa').replace(/ū/g,'uu');
+function submit(v){if(!G||G.done)return;const q=G.q,it=q.it;let ok;
+ if(q.kd==='type'){let t=norm(v);if(!t)return;if(G.w.kana)t=ALT[t]||t;ok=t===norm(it.r)}else ok=v===q.ans;
+ G.done=true;const m=S.m[it.id]||0;
+ document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.dataset.v===q.ans)b.classList.add('ok');else if(b.dataset.v===v)b.classList.add('bad')});
+ const ti=$('#ti');if(ti)ti.disabled=true;
+ const info=`<span class="jp" style="font-size:1.4rem">${it.q}</span> = <b>${it.r}</b>${G.w.kana?'':' – '+it.a}`;
+ let h;
+ if(ok){const g=10+Math.min(G.combo,5)*2,before=lvl();G.combo++;G.ok++;G.xp+=g;S.xp+=g;S.m[it.id]=Math.min(5,m+1);if(lvl()>before)toast(`Level up! Lv ${lvl()}`);
+  h=`<div class="good">Správně! +${g} XP</div>${info}`}
+ else{G.combo=0;G.lives--;S.m[it.id]=Math.max(0,m-1);h=`<div class="nope">Skoro. Správně je:</div>${info}`}
+ speak(it.q);save();hud();
+ $('#fb').innerHTML=h+`<div class="row" style="margin-top:12px"><button class="play" id="nx" onclick="next()">${G.n>=G.total||G.lives<=0?'Výsledek':'Další'}</button></div>`;
+ $('#nx').focus();
+ const hs=document.querySelector('.hearts');if(hs){hs.innerHTML='♥'.repeat(G.lives)+`<span style="opacity:.25">${'♥'.repeat(3-G.lives)}</span>`}}
+function end(){const today=new Date().toDateString();
+ if(S.last!==today){S.streak=S.last===new Date(Date.now()-864e5).toDateString()?S.streak+1:1;S.last=today}
+ const st=G.lives>0?G.lives:0,bonus=st*5;S.xp+=bonus;save();hud();
+ $('#app').innerHTML=`<div class="res"><h1 class="jp">${G.lives>0?'Kolo hotovo!':'Došly životy'}</h1>
+ <div class="stars" aria-label="${st} z 3 hvězd">${'★'.repeat(st)}<span class="off">${'★'.repeat(3-st)}</span></div>
+ <p class="sub" style="margin:0 auto">Správně ${G.ok} z ${G.n} · +${G.xp+bonus} XP${bonus?' (včetně bonusu za životy)':''}</p>
+ <p class="sub" style="margin:8px auto 0">${G.lives>0?'Znaky, které ti dělají potíže, se budou objevovat častěji.':'Zkus to znovu. Chyby tě učí nejvíc.'}</p>
+ <div class="row"><button class="play" onclick="start('${G.k}')">Hrát znovu</button><button class="ghost" onclick="openW('${G.k}')">Zpět na znaky</button></div></div>`}
+document.addEventListener('keydown',e=>{
+ if(!G)return;
+ if(e.key==='Enter'){if(G.done&&G.q){if(document.activeElement.id!=='nx')next()}else if(G.q&&G.q.kd==='type'&&!G.done)submit($('#ti').value)}
+ else if(!G.done&&G.q&&/^[1-4]$/.test(e.key)&&G.q.kd!=='type'){const b=document.querySelectorAll('.opt')[+e.key-1];if(b)b.click()}});
+
+/* ---------- start ---------- */
+for(let i=0;i<14;i++){const p=document.createElement('span');p.className='petal';p.style.left=rnd(100)+'vw';p.style.animationDuration=(10+rnd(12))+'s';p.style.animationDelay=(-rnd(20))+'s';document.body.appendChild(p)}
+home();
+</script>
+<style>
+.slot{min-height:64px;border-bottom:3px solid #b9ae95;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px;margin-bottom:12px}
+.pool{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:56px}
+.tile{background:#fff;border:2px solid #cfc4aa;border-radius:10px;padding:10px 16px;font-size:1.5rem;color:var(--sumi)}
+.tile:hover{border-color:var(--ai2)}
+.tip{background:#fff3c9;border-left:4px solid var(--kin);padding:8px 12px;margin:10px 0 0;text-align:left;font-size:.9rem;border-radius:4px}
+.lsns{display:grid;gap:10px;margin-bottom:26px}
+.lsn{display:flex;flex-direction:column;gap:2px;text-align:left;background:#ffffff12;border-left:5px solid var(--hanko);padding:12px 16px;border-radius:6px 12px 12px 6px;transition:background .15s}
+.lsn:hover{background:#ffffff24}.lsn span{color:var(--mute);font-size:.88rem}
+</style>
+<script>
+/* ===== v2 ===== */
+S.err=S.err||{};S.rec=S.rec||{};
+/* data */
+const CF=[['うらちさ','う = čárka a jeden oblouk. ら = čárka a pod ní oddělený tah. さ = dva vodorovné tahy spojené svislým. ち = jeden vodorovný tah a stočený tah jako číslo 5.'],
+['ぬめねれわ','ぬ a ね mají na konci smyčku, め a れ ne. ね, れ a わ mají vlevo svislou kmenovou čáru, ぬ a め ne.'],
+['シツ','シ (shi): krátké tahy jsou „položené“ a dlouhý tah míří zespoda nahoru. ツ (tsu): krátké tahy stojí svisle a dlouhý tah padá shora dolů.'],
+['ソン','ソ (so): oba tahy jdou shora dolů, krátký stojí skoro svisle. ン (n): krátký tah je položený a dlouhý míří zespoda nahoru, podobně jako u シ.'],
+['はほ','ほ má navíc vodorovnou čárku vpravo nahoře, は ji nemá.'],['るろ','る má na konci smyčku, ろ ne.']];
+const ctip=(a,b)=>{const c=b&&CF.find(c=>c[0].includes(a)&&c[0].includes(b));return c?`<div class="tip">💡 Zrádní dvojníci: ${c[1]}</div>`:''};
+const cf=(x,y)=>CF.some(c=>c[0].includes(x.q)&&c[0].includes(y.q))?1:0;
+const HW=[["あお","ao","modrá"],["あい","ai","láska"],["いえ","ie","dům"],["うえ","ue","nahoře"],["あか","aka","červená"],["かお","kao","obličej"],["いけ","ike","rybník"],["さけ","sake","saké"],["すし","sushi","sushi"],["ねこ","neko","kočka"],["いぬ","inu","pes"],["やま","yama","hora"],["はな","hana","květina"],["あめ","ame","déšť"],["くち","kuchi","ústa"],["とり","tori","pták"],["ほし","hoshi","hvězda"],["つき","tsuki","měsíc"],["みず","mizu","voda"],["ひと","hito","člověk"],["さかな","sakana","ryba"],["さくら","sakura","sakura"],["くるま","kuruma","auto"],["ふね","fune","loď"],["にほん","nihon","Japonsko"],["ともだち","tomodachi","kamarád"],["ありがとう","arigatou","děkuji"],["あかい","akai","červený"],["おはよう","ohayou","dobré ráno"],["ことば","kotoba","slovo"]];
+const KW=[["アニメ","anime","anime"],["テレビ","terebi","televize"],["カメラ","kamera","fotoaparát"],["ピザ","piza","pizza"],["ゲーム","geemu","hra"],["ラーメン","raamen","ramen"],["ケーキ","keeki","dort"],["ホテル","hoteru","hotel"],["コーヒー","koohii","káva"]];
+const GR=[[0,"わたし ___ がくせい です。","は","Jsem student.","は označuje téma věty. Čte se „wa“."],[0,"これ ___ ねこ です。","は","Tohle je kočka.","は = téma: o čem mluvím."],[0,"ねこ ___ すき です。","が","Mám rád kočky.","が značí podmět. U すき (mít rád) se používá místo を."],[0,"みず ___ のむ。","を","Piju vodu.","を značí předmět děje (co piju). Čte se „o“."],[0,"ラーメン ___ たべる。","を","Jím ramen.","を stojí za předmětem a před slovesem."],[0,"がっこう ___ いく。","に","Jdu do školy.","に = cíl pohybu (kam). Podobně se používá へ."],[0,"ともだち ___ いく。","と","Jdu s kamarádem.","と = „s“ (společnost) nebo „a“."],[0,"わたし ___ ほん です。","の","Je to moje kniha.","の = přivlastnění („můj“)."],[0,"あなた は だれ です ___。","か","Kdo jsi?","か na konci věty udělá otázku."],[1,"たべ ___。","ます","Jím (zdvořile).","Kmen slovesa + ます = zdvořilá forma. たべる → たべます."],[1,"たべ ___。","ない","Nejím.","Kmen slovesa + ない = záporná forma."],[1,"み ___。","たい","Chci se podívat.","Kmen slovesa + たい = chci. みる → みたい."]];
+const SD=[[0,["わたし","は","がくせい","です"],"watashi wa gakusei desu","Jsem student."],[0,["これ","は","ねこ","です"],"kore wa neko desu","Tohle je kočka."],[0,["ねこ","が","すき","です"],"neko ga suki desu","Mám rád kočky."],[0,["あなた","は","だれ","ですか"],"anata wa dare desu ka","Kdo jsi?"],[0,["これ","は","なん","ですか"],"kore wa nan desu ka","Co je tohle?"],[1,["アニメ","を","みる"],"anime o miru","Dívám se na anime."],[1,["みず","を","のむ"],"mizu o nomu","Piju vodu."],[1,["ラーメン","を","たべる"],"raamen o taberu","Jím ramen."],[1,["がっこう","に","いく"],"gakkou ni iku","Jdu do školy."],[1,["ともだち","と","いく"],"tomodachi to iku","Jdu s kamarádem."]];
+{const kj=W.kanji;delete W.kanji;
+W.gram={name:"Gramatika",ic:"文",desc:"Částice は, が, を, に, と, の, か a první tvary sloves. Doplň, co ve větě chybí.",tag:"po slovíčkách",wide:1,gram:1,items:GR.map(x=>({id:'g'+x[1]+x[3],q:x[1],a:x[2],cz:x[3],r:x[4],g:x[0]})),groups:["Částice","Tvary sloves"]};
+W.sent={name:"Skládání vět",ic:"句",desc:"Poskládej japonskou větu z dílků podle českého překladu.",tag:"po gramatice",wide:1,sent:1,items:SD.map(x=>({id:'s'+x[1].join(''),q:x[1].join(' '),a:x[3],r:x[2],t:x[1],g:x[0]})),groups:["Základní věty","Slovesa a částice"]};
+W.kanji=kj;sels.gram=new Set([0]);sels.sent=new Set([0])}
+/* zvuky */
+const AC=window.AudioContext||window.webkitAudioContext;let ac;
+function tone(f,t=.12,ty='sine',v=.15,d=0){if(!S.snd||!AC)return;try{ac=ac||new AC();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+d;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+t);o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+t)}catch(e){}}
+const sfx={ok:c=>{const f=523*Math.pow(1.0595,Math.min(c*2,24));tone(f,.1,'triangle');tone(f*1.5,.18,'triangle',.15,.08)},bad:()=>{tone(150,.3,'sawtooth',.06);tone(110,.35,'sawtooth',.05,.1)},up:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.15,i*.09))};
+/* pomocné */
+var REVQ=0;const IV=[0,4*36e5,864e5,3*864e5,7*864e5,21*864e5];
+function due(i){const m=S.m[i.id]||0;return m>0&&(!S.t||!S.t[i.id]||Date.now()-S.t[i.id]>IV[m])}
+const weak=i=>REVQ?due(i):S.err[i.id]||(S.m[i.id]>0&&S.m[i.id]<3);
+const weakN=k=>W[k].items.filter(weak).length;
+const gavg=(k,g)=>{const it=W[k].items.filter(i=>i.g===g);return Math.round(20*it.reduce((a,i)=>a+Math.min(5,S.m[i.id]||0),0)/it.length)};
+const mult=()=>Math.min(5,1+Math.floor(G.combo/3));
+const hearts=()=>'♥'.repeat(G.lives)+`<span style="opacity:.25">${'♥'.repeat(3-G.lives)}</span>`;
+function hs(){const e=$('#hs');if(!e||!G)return;if(G.mode==='time'){e.textContent=`${Math.ceil(G.left)} s · ×${mult()} · ${G.score}`;const p=$('#pb');if(p)p.style.width=G.left/G.limit*100+'%'}else e.innerHTML=hearts()}
+function info(it){const w=G.w;if(w.gram)return`${it.q.replace('___','<b>'+it.a+'</b>')}<br>${it.cz}<br><small>${it.r}</small>`;
+ if(w.sent)return`<span class="jp" style="font-size:1.4rem">${it.t.join(' ')}</span><br><b>${it.r}</b> – ${it.a}`;
+ if(G.mode==='read')return`<span class="jp" style="font-size:1.4rem">${it.q}</span> = <b>${it.r}</b> – ${it.cz}`;
+ return`<span class="jp" style="font-size:1.4rem">${it.q}</span> = <b>${it.r}</b>${w.kana?'':' – '+it.a}`}
+/* lekce na míru */
+function lessons(){const L=[],ord=['hira','kata','words','gram','sent','kanji'],gate={kata:['hira',40],words:['hira',40],gram:['words',25],sent:['words',25],kanji:['hira',40]};
+ let eb=null;ord.forEach(k=>{const n=weakN(k);if(n>=3&&(!eb||n>eb.n))eb={k,n}});
+ if(eb)L.push({t:'Oprav chyby: '+W[eb.k].name,d:`${eb.n} položek ti dělá potíže. Krátké kolo je zpevní.`,f:`start('${eb.k}','weak')`});
+ for(const k of ord){if(L.length>=3)break;const g=gate[k];if(g&&pct(g[0])<g[1])continue;const gi=W[k].groups.findIndex((_,i)=>gavg(k,i)<60);if(gi<0)continue;
+  L.push({t:`${W[k].name}: ${W[k].groups[gi]}`,d:`Zvládnuto ${gavg(k,gi)} %. ${g?'Další krok tvé cesty.':'Začni tady.'}`,f:`sels['${k}']=new Set([${gi}]);start('${k}')`})}
+ if(!L.length)L.push({t:'Time Attack',d:'Všechno máš zvládnuté. Pokoř svůj rekord.',f:"start('hira','time')"});return L}
+const _h=home;home=function(){if(G&&G.tm)clearInterval(G.tm);_h();
+ $('.worlds').insertAdjacentHTML('beforebegin',`<h2 class="jp" style="margin-bottom:10px">Tvoje dnešní lekce</h2><div class="lsns">${lessons().map(l=>`<button class="lsn" onclick="${l.f}"><b>${l.t}</b><span>${l.d}</span></button>`).join('')}</div>`)};
+const _ow=openW;openW=function(k){_ow(k);const w=W[k],ex=!w.sent&&!w.gram;
+ $('.tools').innerHTML=`<button class="play" onclick="start('${k}')">Hrát kolo</button>`+(ex?`<button class="ghost" onclick="start('${k}','time')">⏱ Time Attack${S.rec[k]?' · rekord '+S.rec[k]:''}</button><button class="ghost" onclick="start('${k}','listen')">👂 Poslech</button>`:'')+(w.kana?`<button class="ghost" onclick="start('${k}','read')">📖 Čtení slov</button>`:'')+`<button class="ghost" onclick="start('${k}','weak')">🛠 Trénink chyb (${weakN(k)})</button><button class="ghost" onclick="selAll('${k}',1)">Vybrat vše</button><button class="ghost" onclick="selAll('${k}',0)">Zrušit výběr</button>`};
+/* hra */
+function start(k,mode){mode=mode||'std';if(G&&G.tm)clearInterval(G.tm);const w=W[k];let pool=mode==='weak'?w.items.filter(weak):w.items.filter(i=>sels[k].has(i.g)),allw;
+ if(mode==='weak'&&!pool.length)return toast('Zatím nemáš žádné chyby k opravě. Zahraj pár kol.');
+ if(mode==='read'){const cs=new Set(pool.map(i=>i.q));cs.add('ー');const L=k==='kata'?HW.map(x=>[kata(x[0]),x[1],x[2]]).concat(KW):HW;
+  allw=L.map(x=>({id:'r'+x[0],q:x[0],a:x[1],r:x[1],cz:x[2],g:0}));pool=allw.filter(x=>[...x.q].every(c=>cs.has(c)))}
+ if(!pool.length)return toast(mode==='read'?'Vyber víc skupin (třeba samohlásky + K), ať jde složit slovo.':'Vyber aspoň jednu skupinu');
+ G={k,w,mode,pool,allw,n:0,total:10,lives:mode==='time'?99:3,combo:0,xp:0,ok:0,last:null,done:false,limit:60,left:60,score:0};
+ next();if(mode==='time')G.tm=setInterval(()=>{G.left-=.1;hs();if(G.left<=0){clearInterval(G.tm);end()}},100)}
+function next(){if(!G||G.over||(G.q&&!G.done))return;if(G.lives<=0||(G.mode==='time'?G.left<=0:G.n>=G.total))return end();
+ const it=pickItem();G.last=it;G.n++;G.q=mkQ(it);G.done=false;drawQ()}
+function ds(it){const w=G.w;let cs=shuf(w.items.filter(x=>x.a!==it.a&&x.q!==it.q));
+ if(w.kana)cs.sort((x,y)=>cf(y,it)-cf(x,it)||(y.g===it.g)-(x.g===it.g));else if(w.gram)cs.sort((x,y)=>(y.g===it.g)-(x.g===it.g));
+ const s=new Set();return cs.filter(x=>!s.has(x.a)&&s.add(x.a)).slice(0,3)}
+function mkQ(it){const w=G.w,m=G.mode;
+ if(w.sent)return{it,kd:'build',prompt:'Slož větu japonsky',big:it.a,tiles:shuf(it.t).map((s,k)=>({s,k,u:0})),ans:it.t.join('')};
+ if(m==='read'){const d=shuf(G.allw.filter(x=>x.a!==it.a)).slice(0,3);return{it,kd:'fwd',prompt:'Přečti slovo',big:it.q,opts:shuf([it.a,...d.map(x=>x.a)]),ans:it.a}}
+ const d=ds(it);
+ if(m==='listen')return{it,kd:'listen',ropt:1,prompt:'Poslouchej a vyber, co slyšíš',big:'🔊',opts:shuf([it.q,...d.map(x=>x.q)]),ans:it.q};
+ const ks=['fwd','rev'];if(w.typ&&m!=='time')ks.push('type');const kd=w.gram?'fwd':ks[rnd(ks.length)],rev=kd==='rev';
+ return{it,kd,ropt:rev,opts:shuf([it,...d]).map(x=>rev?x.q:x.a),ans:rev?it.q:it.a,big:rev?it.a:it.q,
+  prompt:kd==='type'?'Napiš romaji (latinkou)':w.gram?`Doplň chybějící část: ${it.cz}`:rev?(w.kana?'Najdi správný znak':'Najdi japonsky'):(w.kana?'Jak se to čte?':'Co to znamená?')}}
+function drawQ(){const q=G.q,tm=G.mode==='time';
+ const hd=`<div class="hud"><button class="ghost" onclick="home()" aria-label="Ukončit">✕</button><div class="bar"><i id="pb" style="width:${tm?G.left/G.limit*100:(G.n-1)/G.total*100}%"></i></div><div class="hearts" id="hs" ${tm?'style="color:var(--kin)"':''}></div></div>`;
+ const bg=q.big,cls=(q.kd==='build'||(q.kd==='rev'&&G.w.kana)?'':'jp')+(([...bg].length>3||q.kd==='build')?' sm':'');
+ const big=q.kd==='listen'?`<button class="qbig" style="background:none" onclick="speak(G.q.it.q)" aria-label="Přehrát znovu">🔊</button>`:`<div class="qbig ${cls}">${bg}</div>`;
+ let body;
+ if(q.kd==='build')body=`<div class="slot" id="sl"></div><div class="pool" id="pl"></div><div class="row"><button class="play" onclick="submit()">Zkontrolovat</button></div>`;
+ else if(q.kd==='type')body=`<input class="ti" id="ti" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Odpověď"><div class="row"><button class="play" onclick="submit($('#ti').value)">Zkontrolovat</button></div>`;
+ else body=`<div class="opts">${q.opts.map(o=>`<button class="opt ${q.ropt?'jp':''}" data-v="${o}" onclick="submit(this.dataset.v)">${o}</button>`).join('')}</div>`;
+ $('#app').innerHTML=`${hd}<div class="qcard"><div class="pr">${q.prompt} <span class="combo">${G.combo>1?'🔥 série '+G.combo:''}</span></div>${big}${body}<div class="fb" id="fb"></div></div>`;
+ hs();if(q.kd==='build'){G.pick=[];tiles()}
+ const t=$('#ti');if(t)t.focus();if(q.kd==='listen')speak(q.it.q)}
+function tiles(){const b=t=>`<button class="tile jp" onclick="tl(${t.k})">${t.s}</button>`;$('#sl').innerHTML=G.pick.map(b).join('');$('#pl').innerHTML=G.q.tiles.filter(t=>!t.u).map(b).join('')}
+function tl(k){if(G.done)return;const t=G.q.tiles[k];if(t.u){t.u=0;G.pick=G.pick.filter(x=>x!==t)}else{t.u=1;G.pick.push(t)}tiles()}
+function submit(v){if(!G||G.done)return;const q=G.q,it=q.it,w=G.w,tm=G.mode==='time';let ok;
+ if(q.kd==='build'){if(!G.pick.length)return;v=G.pick.map(x=>x.s).join('');ok=v===q.ans}
+ else if(q.kd==='type'){let t=norm(v);if(!t)return;if(w.kana)t=ALT[t]||t;ok=t===norm(it.r)}
+ else ok=v===q.ans;
+ G.done=true;G.tip=false;
+ document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.dataset.v===q.ans)b.classList.add('ok');else if(b.dataset.v===v)b.classList.add('bad')});
+ const ti=$('#ti');if(ti)ti.disabled=true;
+ const m0=S.m[it.id]||0,before=lvl();let h;
+ if(ok){const mu=mult(),g=tm?Math.ceil(5*mu):10+Math.min(G.combo,5)*2;if(tm)G.score+=10*mu;sfx.ok(G.combo);G.combo++;G.ok++;G.xp+=g;S.xp+=g;S.m[it.id]=Math.min(5,m0+1);delete S.err[it.id];
+  h=`<div class="good">Správně! ${tm?'×'+mu+' · ':''}+${g} XP</div>${info(it)}`}
+ else{let tip='';if(w.kana&&q.kd!=='build'){let c=q.ropt?v:null;if(!c){const t=ALT[norm(v)]||norm(v);c=(w.items.find(x=>x.a===t)||{}).q}tip=ctip(it.q,c)}
+  G.combo=0;sfx.bad();S.m[it.id]=Math.max(0,m0-1);S.err[it.id]=1;if(tm)G.left=Math.max(0,G.left-3);else G.lives--;G.tip=!!tip;
+  h=`<div class="nope">${tm?'−3 s. ':''}Správně je:</div>${info(it)}${tip}`}
+ if(lvl()>before){toast('Level up! Lv '+lvl());sfx.up()}
+ if(!tm)speak(w.sent?it.t.join(''):w.gram?it.q.replace('___',it.a).replace(/[\s。]/g,''):it.q);
+ save();hud();hs();
+ const last=!tm&&(G.n>=G.total||G.lives<=0);
+ $('#fb').innerHTML=h+(tm?'':`<div class="row" style="margin-top:12px"><button class="play" id="nx" onclick="next()">${last?'Výsledek':'Další'}</button></div>`);
+ if(tm)setTimeout(()=>{if(G&&G.q===q)next()},ok?500:G.tip?2400:1100);else $('#nx').focus()}
+function end(){if(G.over)return;G.over=1;clearInterval(G.tm);const tm=G.mode==='time',today=new Date().toDateString();
+ if(S.last!==today){S.streak=S.last===new Date(Date.now()-864e5).toDateString()?S.streak+1:1;S.last=today}
+ let st,bonus=0,title,line;
+ if(tm){const b=S.rec[G.k]||0,nr=G.score>b;if(nr)S.rec[G.k]=G.score;title=nr?'Nový rekord!':'Čas vypršel';line=`Skóre ${G.score} · rekord ${Math.max(b,G.score)} · správně ${G.ok}`;st=G.score>=300?3:G.score>=150?2:G.score>=50?1:0}
+ else{st=Math.max(G.lives,0);bonus=st*5;title=G.lives>0?'Kolo hotovo!':'Došly životy';line=`Správně ${G.ok} z ${G.n}`}
+ S.xp+=bonus;save();hud();
+ $('#app').innerHTML=`<div class="res"><h1 class="jp">${title}</h1><div class="stars" aria-label="${st} z 3 hvězd">${'★'.repeat(st)}<span class="off">${'★'.repeat(3-st)}</span></div>
+ <p class="sub" style="margin:0 auto">${line} · +${G.xp+bonus} XP</p>
+ <p class="sub" style="margin:8px auto 0">Položky, které ti dělají potíže, se budou objevovat častěji. Najdeš je v Tréninku chyb.</p>
+ <div class="row"><button class="play" onclick="start('${G.k}','${G.mode}')">Hrát znovu</button><button class="ghost" onclick="openW('${G.k}')">Zpět na znaky</button><button class="ghost" onclick="home()">Domů</button></div></div>`}
+home();
+</script>
+<style>
+rt{font-size:.5em;color:var(--hanko)}body.nofuri rt{display:none}
+.hero{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.hero>div{flex:1;min-width:150px;background:#ffffff12;border-radius:12px;padding:12px 16px}
+.hero b{font-size:1.8rem;color:var(--kin)}
+.pth{display:grid;gap:8px;margin-bottom:26px}
+.stg{display:flex;align-items:center;gap:12px;background:#ffffff0d;border-radius:10px;padding:8px 12px}
+.stg>div{flex:1}.stg b{width:34px;text-align:center;font-size:1.4rem}.stg .bar{margin-top:4px}.stg em{color:var(--matcha);font-style:normal;font-size:.85rem}
+.stg.cur{background:#ffffff1f;outline:2px solid var(--kin)}.stg.dn .bar i{background:var(--matcha)}
+.io{display:flex;flex-wrap:wrap;gap:10px;margin-top:34px;padding-top:18px;border-top:1px solid #ffffff1f;align-items:center}
+.io small{color:var(--mute);flex-basis:100%}
+</style>
+<script>
+/* ===== v3 ===== */
+const SCHEMA=2,MIG={0:s=>({...s,err:s.err||{},rec:s.rec||{},schema:1}),1:s=>({...s,t:s.t||{},adv:s.adv||{},day:s.day||{d:'',n:0},goal:s.goal||20,schema:2})};
+function migrate(s){s={...s};s.m=s.m||{};let v=s.schema||0,g=0;while(MIG[v]&&g++<20){s=MIG[v](s);v=s.schema}
+ for(const k in s.m)s.m[k]=Math.max(0,Math.min(5,Math.round(+s.m[k]||0)));s.xp=Math.max(0,+s.xp||0);s.streak=Math.max(0,+s.streak||0);return s}
+{const m=migrate(S);Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,m);S.furi=S.furi!==false;save()}
+/* nový obsah */
+const VOC=[[0,"これ","kore","tohle (u mě)"],[0,"それ","sore","tamto (u tebe)"],[0,"あれ","are","támhleto"],[0,"ここ","koko","tady"],[0,"そこ","soko","tam (u tebe)"],[0,"あそこ","asoko","támhle"],[0,"この","kono","tento"],[0,"その","sono","ten"],[0,"あの","ano","tamten"],
+[1,"どこ","doko","kde"],[1,"いつ","itsu","kdy"],[1,"いくら","ikura","kolik (stojí)"],[1,"いくつ","ikutsu","kolik (kusů)"],[1,"どうして","doushite","proč"],[1,"どれ","dore","který z několika"],[1,"なん","nan","co (před です)"],
+[2,"いち","ichi","1"],[2,"に","ni","2"],[2,"さん","san","3"],[2,"よん","yon","4"],[2,"ご","go","5"],[2,"ろく","roku","6"],[2,"なな","nana","7"],[2,"はち","hachi","8"],[2,"きゅう","kyuu","9"],[2,"じゅう","juu","10"],[2,"ひゃく","hyaku","100"],[2,"いま","ima","teď"],[2,"きょう","kyou","dnes"],[2,"あした","ashita","zítra"],[2,"きのう","kinou","včera"],[2,"なんじ","nanji","kolik hodin"],
+[3,"おおきい","ookii","velký"],[3,"ちいさい","chiisai","malý"],[3,"いい","ii","dobrý"],[3,"わるい","warui","špatný"],[3,"のむ","nomu","pít"],[3,"たべる","taberu","jíst"],[3,"あつい","atsui","horký"],[3,"さむい","samui","studený"],[3,"たかい","takai","drahý / vysoký"],[3,"やすい","yasui","levný"],[3,"あたらしい","atarashii","nový"],[3,"ふるい","furui","starý"],[3,"はやい","hayai","rychlý / brzký"],[3,"おそい","osoi","pomalý / pozdní"]];
+const SPC=[[0,"きっぷ","kippu","jízdenka"],[0,"ざっし","zasshi","časopis"],[0,"がっこう","gakkou","škola"],[0,"ちょっと","chotto","trochu"],[0,"ずっと","zutto","pořád"],[0,"まっくら","makkura","úplná tma"],
+[1,"ケーキ","keeki","dort"],[1,"コーヒー","koohii","káva"],[1,"ラーメン","raamen","ramen"],[1,"スーパー","suupaa","supermarket"],[1,"ゲーム","geemu","hra"],[1,"おばあさん","obaasan","babička"],[1,"おじいさん","ojiisan","dědeček"],
+[2,"ホテル","hoteru","hotel"],[2,"テレビ","terebi","televize"],[2,"アイス","aisu","zmrzlina"],[2,"ビール","biiru","pivo"],[2,"ピアノ","piano","klavír"],[2,"ギター","gitaa","kytara"],[2,"バス","basu","autobus"],[2,"タクシー","takushii","taxi"],[2,"パソコン","pasokon","počítač"],[2,"アイドル","aidoru","idol"],[2,"ヒーロー","hiiroo","hrdina"]];
+const SLG=[[0,"たべてる","tabeteru","jí (zkr. たべている)"],[0,"みてる","miteru","dívá se"],[0,"いってる","itteru","říká"],[0,"しちゃう","shichau","udělám to (omylem / úplně)"],[0,"やっちゃった","yacchatta","zkazil jsem to"],[0,"わすれちゃった","wasurechatta","zapomněl jsem"],
+[1,"わかんない","wakannai","nerozumím"],[1,"しらない","shiranai","nevím"],[1,"いくよ","ikuyo","jdu / jdeme (důraz)"],[1,"そうだね","soudane","to je pravda, že?"],[1,"ほんと","honto","opravdu?"],[1,"これ すき","koresuki","tohle mám rád (bez částice)"],
+[2,"やばい","yabai","hustý / průšvih"],[2,"すげー","sugee","wow"],[2,"めっちゃ","meccha","hodně"],[2,"まじ","maji","vážně?"],[2,"うるさい","urusai","buď zticha"],[2,"おれ","ore","já (kluk, neformálně)"],[2,"おまえ","omae","ty (hrubě)"],[2,"くそ","kuso","sakra"]];
+const DLG=[[0,"おはよう！ 今日[きょう]は いい 天気[てんき]だね。","ohayou! kyou wa ii tenki da ne","Dobré ráno! Dneska je hezky, že?"],[0,"学校[がっこう]に 行[い]く？","gakkou ni iku?","Jdeš do školy?"],[0,"うん、友達[ともだち]と 行[い]く。","un, tomodachi to iku","Jo, jdu s kamarádem."],[0,"先生[せんせい]、質問[しつもん]が あります。","sensei, shitsumon ga arimasu","Sensei, mám otázku."],
+[1,"水[みず]を ください。","mizu o kudasai","Prosím vodu."],[1,"これは いくらですか。","kore wa ikura desu ka","Kolik to stojí?"],[1,"ラーメンを 二[ふた]つ ください。","raamen o futatsu kudasai","Dvě ramen, prosím."],[1,"とても おいしい です！","totemo oishii desu","Je to moc dobré!"],
+[2,"この アニメ、面白[おもしろ]い？","kono anime, omoshiroi?","Je to anime zábavné?"],[2,"うん、最高[さいこう]だよ！","un, saikou da yo","Jo, je to skvělé!"],[2,"一緒[いっしょ]に 見[み]よう。","issho ni miyou","Pojďme se dívat spolu."],[2,"待[ま]って！ まだ 見[み]ないで。","matte! mada minaide","Počkej! Ještě se nedívej."]];
+const mkI=(p,d)=>d.map(x=>({id:p+x[1],q:x[1],a:x[3],r:x[2],g:x[0]}));
+{const old={...W};Object.keys(W).forEach(k=>delete W[k]);
+ old.vocab={name:"Základní slovní zásoba",ic:"語",desc:"Ukazovací zájmena, otázky, čísla a čas, protiklady. Hned po slabikářích.",tag:"po kana",typ:1,wide:1,items:mkI('v',VOC),groups:["Ukazovací zájmena","Otázky","Čísla a čas","Protiklady"]};
+ old.spec={name:"Specifika písma",ic:"っ",desc:"Malé っ zdvojí souhlásku (きっぷ = kippu), ー prodlouží samohlásku a katakana přepisuje cizí slova.",tag:"po kana",typ:1,wide:1,items:mkI('x',SPC),groups:["Malé っ","Prodloužení ー","Cizí slova v katakaně"]};
+ old.slang={name:"Hovorová a anime mluva",ic:"俗",desc:"Zkrácení (〜てる, 〜ちゃう), neformální tvary a výrazy, které slyšíš v anime místo učebnice.",tag:"realita",typ:1,wide:1,items:mkI('z',SLG),groups:["Zkrácení 〜てる, 〜ちゃう","Neformální tvary","Anime výrazy"]};
+ old.dlg={name:"Mini-dialogy",ic:"会",desc:"Krátké věty ze života a z anime. Furigana (tlačítko ふ nahoře) zapneš a vypneš podle toho, jak si věříš.",tag:"čtení s oporou",wide:1,items:mkI('d',DLG),groups:["Ráno a škola","Jídlo a nákupy","Anime"]};
+ ['hira','kata','spec','vocab','words','gram','sent','slang','dlg','kanji'].forEach(k=>W[k]=old[k]);
+ ['vocab','spec','slang','dlg'].forEach(k=>sels[k]=new Set([0]))}
+W.gram.items.push(...[[2,"がっこう ___ べんきょうする。","で","Studuji ve škole.","で = místo, kde se děj odehrává."],[2,"にほん ___ いく。","へ","Jedu do Japonska.","へ = směr (píše se へ, čte se „e“)."],[2,"くじ ___ はたらく。","から","Pracuji od devíti.","から = od (začátek)."],[2,"ごじ ___ はたらく。","まで","Pracuji do pěti.","まで = do (konec)."],
+[3,"きのう ラーメンを たべ ___。","ました","Včera jsem jedl ramen.","ます → ました = minulý čas zdvořile."],[3,"きのう テレビを み ___。","ませんでした","Včera jsem se nedíval na televizi.","ません → ませんでした = záporný minulý čas."],[3,"この アニメは おもしろ ___。","かった","Toto anime bylo zábavné.","い-přídavné: い → かった = minulý čas."],[3,"これは きれい ___ ひと です。","な","To je hezký člověk.","な-přídavné + な + podstatné jméno."],[3,"この ラーメンは おいし ___ です。","くない","Toto ramen není dobré.","い-přídavné: い → くない = zápor."],
+[4,"ちょっと まっ ___ ください。","て","Počkejte prosím.","て-forma + ください = prosím. まつ → まって."],[4,"みず を のん ___ ください。","で","Napijte se prosím vody.","のむ → のんで. Tohle je て-forma, ne částice で."],[4,"いま ごはんを たべ ___。","ている","Právě jím.","て-forma + いる = probíhající děj."],[4,"いま アニメを み ___。","ている","Právě se dívám na anime.","みる → みている. Hovorově みてる."]].map(x=>({id:'g'+x[1]+x[3],q:x[1],a:x[2],cz:x[3],r:x[4],g:x[0]})));
+W.gram.groups=["Částice","Tvary sloves","Místo a směr","Minulý čas a přídavná jména","て-forma"];
+{const O=[["ラーメン","raamen","ramen"],["すし","sushi","sushi"],["パン","pan","chléb"],["みず","mizu","vodu"],["おちゃ","ocha","čaj"],["アニメ","anime","anime"],["ほん","hon","knihu"],["てがみ","tegami","dopis"]],
+V=[["たべる","taberu","たべ","tabe","Jím","Jedl jsem"],["のむ","nomu","のみ","nomi","Piju","Pil jsem"],["みる","miru","み","mi","Dívám se na","Díval jsem se na"],["よむ","yomu","よみ","yomi","Čtu","Četl jsem"],["かく","kaku","かき","kaki","Píšu","Napsal jsem"],["かう","kau","かい","kai","Kupuji","Koupil jsem"]],
+PR=[[0,0],[1,0],[2,0],[3,1],[4,1],[5,2],[6,3],[7,3],[7,4],[6,5],[2,5],[0,5]],PL=[["がっこう","gakkou","do školy"],["にほん","nihon","do Japonska"],["えき","eki","na nádraží"],["うち","uchi","domů"]],
+J=[["いく","iku","Jdu",""],["いきます","ikimasu","Jdu"," (zdvořile)"],["いきました","ikimashita","Šel jsem",""]],
+AD=[["アニメ","anime","おもしろい","omoshiroi","おもしろかった","omoshirokatta","To anime je zábavné.","To anime bylo zábavné."],["ラーメン","raamen","おいしい","oishii","おいしかった","oishikatta","To ramen je dobré.","To ramen bylo dobré."],["ほん","hon","たかい","takai","たかかった","takakatta","Ta kniha je drahá.","Ta kniha byla drahá."],["くるま","kuruma","はやい","hayai","はやかった","hayakatta","To auto je rychlé.","To auto bylo rychlé."],["ねこ","neko","かわいい","kawaii","かわいかった","kawaiikatta","Ta kočka je roztomilá.","Ta kočka byla roztomilá."],["えき","eki","ちかい","chikai","ちかかった","chikakatta","Nádraží je blízko.","Nádraží bylo blízko."]];
+const g=[[0,["それ","は","なん","ですか"],"sore wa nan desu ka","Co je tamto?"],[0,["あれ","は","がっこう","です"],"are wa gakkou desu","Támhleto je škola."],[0,["ここ","は","えき","です"],"koko wa eki desu","Tady je nádraží."],[0,["トイレ","は","どこ","ですか"],"toire wa doko desu ka","Kde je toaleta?"],[0,["これ","は","いくら","ですか"],"kore wa ikura desu ka","Kolik to stojí?"],[0,["なまえ","は","なん","ですか"],"namae wa nan desu ka","Jak se jmenuješ?"]];
+PR.forEach(([o,v])=>{const a=O[o],b=V[v];g.push([1,[a[0],"を",b[0]],`${a[1]} o ${b[1]}`,`${b[4]} ${a[2]}.`],[2,[a[0],"を",b[2]+"ます"],`${a[1]} o ${b[3]}masu`,`${b[4]} ${a[2]} (zdvořile).`],[3,[a[0],"を",b[2]+"ました"],`${a[1]} o ${b[3]}mashita`,`${b[5]} ${a[2]}.`])});
+PL.forEach(p=>J.forEach(j=>g.push([4,[p[0],"に",j[0]],`${p[1]} ni ${j[1]}`,`${j[2]} ${p[2]}.${j[3]}`])));
+AD.forEach(a=>g.push([5,["この",a[0],"は",a[2],"です"],`kono ${a[1]} wa ${a[3]} desu`,a[6]],[5,["この",a[0],"は",a[4],"です"],`kono ${a[1]} wa ${a[5]} desu`,a[7]]));
+W.sent.items.push(...g.map(x=>({id:'s'+x[1].join(''),q:x[1].join(' '),a:x[3],r:x[2],t:x[1],g:x[0]})));
+W.sent.groups=["Základní věty","Slovesa a částice","Zdvořilá forma ます","Minulý čas ました","Místo a směr","Přídavná jména"]}
+/* furigana + výslovnost */
+function fixRb(){const re=/([\u4e00-\u9fff々]+)\[([^\]]+)\]/g,w=document.createTreeWalker($('#app'),NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())if(/\[[^\]]+\]/.test(w.currentNode.data))ns.push(w.currentNode);
+ ns.forEach(n=>{const s=document.createElement('span');s.innerHTML=n.data.replace(re,'<ruby>$1<rt>$2</rt></ruby>');n.replaceWith(s)})}
+const _sp=speak;speak=t=>_sp(String(t).replace(/[\u4e00-\u9fff々]+\[([^\]]+)\]/g,'$1'));
+const fu=()=>{document.body.classList.toggle('nofuri',!S.furi);$('#fur').textContent=S.furi?'ふ ✓':'ふ ✗'};
+{const b=document.createElement('button');b.className='pill';b.id='fur';b.title='Furigana (nápověda čtení)';b.onclick=()=>{S.furi=!S.furi;save();fu()};$('header').appendChild(b);fu()}
+const _dq=drawQ;drawQ=function(){_dq();fixRb()};const _dg=drawGrps;drawGrps=function(){_dg();fixRb()};const _dt=det;det=function(i){_dt(i);fixRb()};
+/* odměny */
+function burst(msg){if(msg)toast(msg);if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const cs=['#d6372f','#f6a6c1','#e8b64a','#6fbf8e','#f3ead8'];
+ for(let i=0;i<50;i++){const e=document.createElement('i');e.style.cssText=`position:fixed;left:50%;top:45%;width:9px;height:14px;background:${cs[i%5]};z-index:30;pointer-events:none;border-radius:2px`;document.body.appendChild(e);const a=Math.random()*6.28,d=150+Math.random()*260;
+  e.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+180}px) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:1300,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>e.remove()}}
+const dd=()=>{const t=new Date().toDateString();if(S.day.d!==t)S.day={d:t,n:0};return S.day};
+const _sub=submit;submit=function(v){if(!G||G.done)return;const it=G.q.it,m0=S.m[it.id]||0,c0=G.combo;_sub(v);if(!G.done)return;fixRb();S.t[it.id]=Date.now();
+ if(G.combo>c0){const d=dd();d.n++;G.learned=G.learned||[];const m1=S.m[it.id];if(m0<3&&m1>=3)G.learned.push(it);
+  if(m0<5&&m1===5)burst('印 Razítko: '+String(it.q).replace(/\[[^\]]*\]/g,''));else if(G.combo===5||G.combo===10)burst('🔥 Série '+G.combo+'!');
+  if(d.n===S.goal)burst('🎯 Denní cíl splněn! Dnes '+d.n+' správně.')}save()};
+const _en=end;end=function(){const was=G&&G.over;_en();if(was)return;const L=(G.learned||[]).map(i=>String(i.q).replace(/\[[^\]]*\]/g,'')).join(' ');
+ const r=$('.res .sub');if(L&&r)r.insertAdjacentHTML('afterend',`<p class="sub jp" style="margin:12px auto 0;font-size:1.2rem;color:var(--kin)">Nově zvládnuto: ${L}</p>`);
+ if(G.lives===3&&G.mode!=='time'||(G.mode==='time'&&G.score>=150))burst(L?'Skvělé kolo!':'')};
+/* opakování a lekce */
+const dueN=k=>{REVQ=1;const n=W[k].items.filter(weak).length;REVQ=0;return n};
+const _st=start;start=function(k,mode){if(mode==='review'){if(!dueN(k))return toast('Teď není co opakovat. Vrať se později.');REVQ=1;try{_st(k,'weak')}finally{REVQ=0}if(G)G.mode='review';return}_st(k,mode)};
+const _ow3=openW;openW=function(k){_ow3(k);$('.tools').insertAdjacentHTML('beforeend',`<button class="ghost" onclick="start('${k}','review')">🔁 Opakování (${dueN(k)})</button>`)};
+const ORD=['hira','kata','spec','vocab','words','gram','sent','slang','dlg'];
+const front=()=>ORD.find(k=>!S.adv[k]&&pct(k)<70);
+const wk=k=>{const a=W[k].groups.map((_,i)=>gavg(k,i));return a.indexOf(Math.min(...a))};
+function lessons(){const L=[],f=front();
+ let bd=null,eb=null;Object.keys(W).forEach(k=>{const n=dueN(k);if(n>=3&&(!bd||n>bd.n))bd={k,n}});ORD.forEach(k=>{const n=weakN(k);if(n>=3&&(!eb||n>eb.n))eb={k,n}});
+ if(bd)L.push({t:'Opakování: '+W[bd.k].name,d:`${bd.n} položek je čas oprášit, ať nezapomeneš.`,f:`start('${bd.k}','review')`});
+ if(eb)L.push({t:'Oprav chyby: '+W[eb.k].name,d:`${eb.n} položek ti dělá potíže.`,f:`start('${eb.k}','weak')`});
+ const idx=ORD.indexOf(f);for(const k of ORD.slice(0,idx<0?ORD.length:idx)){if(L.length>=3)break;if(pct(k)<70){const gi=wk(k);L.push({t:`Doučit: ${W[k].name}, ${W[k].groups[gi]}`,d:`Jsi už dál, ale tady máš ${gavg(k,gi)} %. Pevný základ usnadní další kroky.`,f:`sels['${k}']=new Set([${gi}]);start('${k}')`})}}
+ if(f){let gi=W[f].groups.findIndex((_,i)=>gavg(f,i)<60);if(gi<0)gi=wk(f);L.push({t:`Teď: ${W[f].name}, ${W[f].groups[gi]}`,d:`Zvládnuto ${gavg(f,gi)} %. Tvoje aktuální etapa.`,f:`sels['${f}']=new Set([${gi}]);start('${f}')`})}
+ if(L.length<4&&pct('hira')>=40&&pct('kanji')<70){const gi=wk('kanji');L.push({t:'Kanji (volitelně, zvlášť): '+W.kanji.groups[gi],d:'Samostatná větev. Dělej ji, když máš chuť na změnu.',f:`sels['kanji']=new Set([${gi}]);start('kanji')`})}
+ if(!L.length)L.push({t:'Time Attack',d:'Všechno máš zvládnuté. Pokoř svůj rekord.',f:"start('hira','time')"});return L}
+function advance(k){S.adv[k]=1;save();burst('Posun dál! Starší části ti budu dál nenápadně připomínat.');home()}
+const known=ks=>ks.reduce((a,k)=>a+W[k].items.filter(i=>(S.m[i.id]||0)>=3).length,0),tot=ks=>ks.reduce((a,k)=>a+W[k].items.length,0);
+function topHTML(){const d=dd(),f=front(),KK=['hira','kata'],WW=['vocab','words','spec','slang','dlg'];
+ return`<div class="hero"><div><b>${known(KK)}</b> / ${tot(KK)}<br>znaků už umíš číst</div><div><b>${known(WW)}</b> / ${tot(WW)}<br>slov a frází znáš</div><div>🎯 Denní cíl: <b>${Math.min(d.n,S.goal)}</b>/${S.goal}<div class="bar"><i style="width:${Math.min(100,d.n/S.goal*100)}%"></i></div></div></div>
+ <h2 class="jp" style="margin-bottom:10px">Tvoje cesta</h2><div class="pth">${ORD.map(k=>{const p=pct(k),on=k===f;return`<div class="stg ${on?'cur':''} ${p>=70?'dn':''}"><b class="jp">${W[k].ic}</b><div><span>${W[k].name} · ${p} %</span><div class="bar"><i style="width:${p}%"></i></div></div>${on?`<button class="ghost" onclick="advance('${k}')">Jsem připravený, jdu dál</button>`:p>=70?'<em>✓ zvládnuto</em>':S.adv[k]?`<button class="ghost" onclick="S.adv['${k}']=0;save();home()">přeskočeno, vrátit</button>`:''}</div>`}).join('')}</div>`}
+/* šifrovaný export / import */
+const enc=new TextEncoder(),dec=new TextDecoder(),b64=u=>{let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s)},ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function ckey(pw,salt,it){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function expP(){try{const pw=prompt('Zvol heslo k zašifrování postupu. Bez něj se soubor nedá otevřít.');if(!pw)return;if(prompt('Zopakuj heslo:')!==pw)return toast('Hesla se neshodují');
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),it=250000;
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(pw,salt,it),enc.encode(JSON.stringify({app:'nihongo-dojo',schema:SCHEMA,at:Date.now(),state:S}))));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'nd-enc',v:1,kdf:'PBKDF2-SHA256',it,salt:b64(salt),iv:b64(iv),data:b64(ct)})],{type:'application/json'}));a.download='nihongo-dojo-postup-'+new Date().toISOString().slice(0,10)+'.ndsave';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999);toast('Postup uložen')}catch(e){toast('Export se nepovedl')}}
+function mergeS(n){const mx=(a,b)=>{const o={...a};for(const k in b)o[k]=typeof b[k]==='number'?Math.max(o[k]||0,b[k]):b[k];return o};
+ S.m=mx(S.m,n.m);S.t=mx(S.t,n.t);S.rec=mx(S.rec,n.rec);S.adv={...S.adv,...n.adv};S.xp=Math.max(S.xp,n.xp);S.streak=Math.max(S.streak,n.streak);S.err={...S.err,...n.err};Object.keys(S.err).forEach(k=>{if(S.m[k]>=3)delete S.err[k]})}
+async function impP(f){if(!f)return;let o;try{o=JSON.parse(await f.text());if(o.format!=='nd-enc')throw 0}catch(e){return toast('Tohle není soubor z Nihongo Dojo')}
+ const pw=prompt('Heslo k souboru:');if(!pw)return;let p;
+ try{p=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(o.iv)},await ckey(pw,ub(o.salt),o.it),ub(o.data))))}catch(e){return toast('Špatné heslo nebo poškozený soubor')}
+ if((p.schema||0)>SCHEMA)return toast('Soubor je z novější verze. Nejdřív aktualizuj aplikaci.');
+ const n=migrate(p.state);try{localStorage.setItem('nd-backup',JSON.stringify(S))}catch(e){}
+ if(confirm('OK = sloučit s tvým postupem (u každé položky se vezme lepší výsledek).\nZrušit = nahradit celý postup importovaným.'))mergeS(n);else{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,n)}
+ S.schema=SCHEMA;save();hud();fu();home();toast('Postup načten')}
+const _h3=home;home=function(){_h3();const a=$('#app'),p=$('.path');if(p)p.remove();const h=a.querySelector('h2');if(h)h.insertAdjacentHTML('beforebegin',topHTML());
+ a.insertAdjacentHTML('beforeend',`<div class="io"><button class="ghost" onclick="expP()">💾 Exportovat postup (šifrovaně)</button><button class="ghost" onclick="$('#imf').click()">📂 Importovat postup</button><input type="file" id="imf" hidden onchange="impP(this.files[0]);this.value=''"><small>Postup je uložený jen v tomhle prohlížeči. Export je šifrovaný heslem (AES-256) a jde nahrát i do novějších verzí hry.</small></div>`)};
+home();
+</script>
+</body>
+</html>
