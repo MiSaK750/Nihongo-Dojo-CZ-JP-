@@ -352,7 +352,7 @@ rt{font-size:.5em;color:var(--hanko)}body.nofuri rt{display:none}
 </style>
 <script>
 /* ===== v3 ===== */
-const SCHEMA=2,MIG={0:s=>({...s,err:s.err||{},rec:s.rec||{},schema:1}),1:s=>({...s,t:s.t||{},adv:s.adv||{},day:s.day||{d:'',n:0},goal:s.goal||20,schema:2})};
+const SCHEMA=3,MIG={2:s=>({...s,sk:s.sk||{},rc:s.rc||[],cfe:s.cfe||{},schema:3}),0:s=>({...s,err:s.err||{},rec:s.rec||{},schema:1}),1:s=>({...s,t:s.t||{},adv:s.adv||{},day:s.day||{d:'',n:0},goal:s.goal||20,schema:2})};
 function migrate(s){s={...s};s.m=s.m||{};let v=s.schema||0,g=0;while(MIG[v]&&g++<20){s=MIG[v](s);v=s.schema}
  for(const k in s.m)s.m[k]=Math.max(0,Math.min(5,Math.round(+s.m[k]||0)));s.xp=Math.max(0,+s.xp||0);s.streak=Math.max(0,+s.streak||0);return s}
 {const m=migrate(S);Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,m);S.furi=S.furi!==false;save()}
@@ -450,6 +450,111 @@ async function impP(f){if(!f)return;let o;try{o=JSON.parse(await f.text());if(o.
  S.schema=SCHEMA;save();hud();fu();home();toast('Postup načten')}
 const _h3=home;home=function(){_h3();const a=$('#app'),p=$('.path');if(p)p.remove();const h=a.querySelector('h2');if(h)h.insertAdjacentHTML('beforebegin',topHTML());
  a.insertAdjacentHTML('beforeend',`<div class="io"><button class="ghost" onclick="expP()">💾 Exportovat postup (šifrovaně)</button><button class="ghost" onclick="$('#imf').click()">📂 Importovat postup</button><input type="file" id="imf" hidden onchange="impP(this.files[0]);this.value=''"><small>Postup je uložený jen v tomhle prohlížeči. Export je šifrovaný heslem (AES-256) a jde nahrát i do novějších verzí hry.</small></div>`)};
+home();
+</script>
+<style>
+.io{margin:0 0 20px;padding:0;border:0}.ph{margin:12px 0 2px;color:var(--kin);font-size:1rem}
+</style>
+<script>
+/* ===== v4 ===== */
+let FOC=null,RATE=.8;
+const AN=[[0,"うそ","uso","lež / to není možné!"],[0,"まさか","masaka","to snad ne"],[0,"やっぱり","yappari","jak jsem čekal / přece jen"],[0,"さすが","sasuga","jak se dalo čekat"],[0,"なるほど","naruhodo","aha, dává to smysl"],[0,"もちろん","mochiron","samozřejmě"],[0,"ざんねん","zannen","škoda / bohužel"],[0,"うれしい","ureshii","mám radost"],[0,"かなしい","kanashii","smutný"],[0,"こわい","kowai","děsivý / bojím se"],[0,"ひどい","hidoi","hrozný / to není fér"],[0,"むり","muri","nemožné / nezvládnu to"],
+[1,"なかま","nakama","parťák / člen party"],[1,"てき","teki","nepřítel"],[1,"みんな","minna","všichni"],[1,"ひとり","hitori","sám / jeden člověk"],[1,"いっしょ","issho","spolu"],[1,"せんぱい","senpai","starší spolužák / kolega"],[1,"こうはい","kouhai","mladší spolužák / nováček"],[1,"ばか","baka","hlupák"],[1,"あほ","aho","blbec (kansajsky)"],
+[2,"にげる","nigeru","utéct"],[2,"まもる","mamoru","chránit"],[2,"たたかう","tatakau","bojovat"],[2,"かつ","katsu","vyhrát"],[2,"まける","makeru","prohrát"],[2,"さがす","sagasu","hledat"],[2,"みつける","mitsukeru","najít"],[2,"信[しん]じる","shinjiru","věřit"],[2,"あきらめる","akirameru","vzdát to"],[2,"気[き]を つける","ki o tsukeru","dávat pozor"],[2,"だいじょうぶ","daijoubu","v pořádku / zvládnu to"],
+[3,"でも","demo","ale"],[3,"だから","dakara","proto / takže"],[3,"もし","moshi","kdyby"],[3,"まだ","mada","ještě (ne)"],[3,"もう","mou","už / dost"],[3,"ずっと","zutto","pořád / mnohem víc"],[3,"絶対[ぜったい]","zettai","určitě"],[3,"本当[ほんとう]","hontou","pravda / opravdu"],[3,"意味[いみ]","imi","význam / smysl"],[3,"理由[りゆう]","riyuu","důvod"],[3,"世界[せかい]","sekai","svět"],[3,"夢[ゆめ]","yume","sen"],
+[4,"じゅぎょう","jugyou","hodina, vyučování"],[4,"しゅくだい","shukudai","domácí úkol"],[4,"テスト","tesuto","test"],[4,"ねむい","nemui","ospalý"],[4,"つかれた","tsukareta","jsem unavený"],[4,"おなかが すいた","onaka ga suita","mám hlad"],
+[5,"こうげき","kougeki","útok"],[5,"ぼうぎょ","bougyo","obrana"],[5,"ひっさつ","hissatsu","smrtící útok"],[5,"ちから","chikara","síla"]];
+const MD=[[0,"いくよ","iku yo","Jdu. (oznamuji ti to)"],[0,"いくね","iku ne","Jdu, dobře? (měkce, hledá souhlas)"],[0,"いくわ","iku wa","Jdu. (jemně, spíš ženská řeč)"],[0,"たべたいな","tabetai na","Ach, já bych si dal… (sám pro sebe)"],[0,"いいね","ii ne","Dobré, že? (souhlas)"],[0,"そうだよ","sou da yo","Přesně tak. (vysvětluje)"],
+[1,"いくぞ","iku zo","Jdeme! (důrazně, kluk)"],[1,"いくぜ","iku ze","Jdeme! (cool, kluk)"],[1,"やるぞ","yaru zo","Dám do toho všechno! (odhodlání)"],[1,"そうだろう","sou darou","Že jo? / asi tak (předpoklad)"],[1,"いいだろ","ii daro","Dobrý, ne? (kluk, sebevědomě)"],[1,"そうかも","sou kamo","Možná. (nejistota)"],[1,"だめかも","dame kamo","Možná je to ztracené."],
+[2,"えっ","e","Cože? (překvapení)"],[2,"おっ","o","Ó! (zaujalo ho to)"],[2,"ああ","aa","Aha, jo."],[2,"うーん","uun","Hmm… (přemýšlí)"],[2,"はあ","haa","Hah? (podrážděně, nechápe)"],[2,"ふん","fun","Pff. (pohrdavě)"],[2,"ちぇっ","chee","Sakra. (naštvaně)"],[2,"よし","yoshi","Dobře! Jdeme na to!"],[2,"ほら","hora","Hele! Vidíš?"]];
+const LV=[[0,"たべる？","taberu?","Kamarád kamarádovi (neformální)"],[0,"たべますか。","tabemasu ka","Zdvořile: cizí člověk, kolega, učitel"],[0,"くう？","kuu?","Drsně: kluk kamarádovi"],[0,"めしあがりますか。","meshiagarimasu ka","Uctivě: zákazník, hostitel, nadřízený"],
+[1,"いくぞ","ikuzo","Drsně: kluk, jdeme!"],[1,"いこうよ","ikou yo","Kamarád kamarádovi: pojďme"],[1,"いきましょう","ikimashou","Zdvořile: pojďme (kolega, učitel)"],[1,"まいります","mairimasu","Skromně: já půjdu (před zákazníkem, šéfem)"],
+[2,"ごめん","gomen","Kamarád kamarádovi"],[2,"すみません","sumimasen","Zdvořile: cizí člověk, obchod"],[2,"もうしわけありません","moushiwake arimasen","Velmi formálně: šéf, zákazník"],[2,"わるい","warui","Kluk kamarádovi (drsně): sorry"],
+[3,"おまえ","omae","Drsně: kluk na kluka, hádka"],[3,"きみ","kimi","Shora nebo kamarádsky (učitel žákovi)"],[3,"あなた","anata","Neutrálně, zdvořile (cizí člověk)"],[3,"あんた","anta","Neformálně, trochu hrubě"]];
+const SP=[[0,"わかんない","wakannai · nerozumím","わからない"],[0,"してる","shiteru · dělá (právě)","している"],[0,"みてた","miteta · díval se","みていた"],[0,"わかってる","wakatteru · chápu / vím","わかっている"],[0,"たべちゃった","tabechatta · snědl jsem to","たべてしまった"],[0,"のんじゃった","nonjatta · vypil jsem to","のんでしまった"],
+[1,"いかなきゃ","ikanakya · musím jít","いかなければならない"],[1,"しなきゃ","shinakya · musím to udělat","しなければならない"],[1,"いっちゃだめ","icchadame · nesmíš jít","いってはだめ"],[1,"たべちゃだめ","tabechadame · nesmíš to jíst","たべてはだめ"],
+[2,"しらねえ","shiranee · nevím (drsně)","しらない"],[2,"すげえ","sugee · wow","すごい"],[2,"ちげえ","chigee · to není ono","ちがう"],[2,"うっせえ","ussee · zmlkni","うるさい"]];
+const TP=[[0,"ビル","biru","budova"],[0,"ビール","biiru","pivo"],[1,"おばさん","obasan","teta"],[1,"おばあさん","obaasan","babička"],[2,"おじさん","ojisan","strýc"],[2,"おじいさん","ojiisan","dědeček"],[3,"きて","kite","přijď"],[3,"きって","kitte","poštovní známka"],[4,"しゅじん","shujin","manžel / majitel"],[4,"しじん","shijin","básník"],[5,"ここ","koko","tady"],[5,"こうこう","koukou","střední škola"]];
+const SC=[[0,"Kamarádka zjistí, že zapomněla domácí úkol.","やっちゃった…","yacchatta","Zkazila to, je zničená (lítost, neformálně)"],[0,"Spolužák se překvapeně dívá na dokonalý výsledek testu.","さすが！","sasuga","Obdivuje ho: to se dalo čekat!"],[0,"Dívka odpovídá učiteli, který se jí na něco ptal.","はい、わかりました。","hai, wakarimashita","Zdvořile potvrzuje, že rozumí (vůči učiteli)"],[0,"Kluk potká kamaráda před školou.","よう！ げんき？","you! genki?","Neformální pozdrav kamarádovi: čau, jak se máš?"],[0,"Dívka podá kamarádovi kávu a čeká na jeho reakci.","おいしい でしょ？","oishii desho?","Hledá souhlas: dobrá, že jo?"],[0,"Kamarád ti ukazuje hru a nadšeně křičí.","すげー！ めっちゃ おもしろい！","sugee! meccha omoshiroi","Nadšené uznání: wow, to je hrozná zábava!"],
+[1,"Dva soupeři se potkají na střeše, jeden vytáhne meč.","かかって こい！","kakatte koi","Vyzývá ke střetu: pojď na mě!"],[1,"Uprostřed hovoru se rozletí dveře a postava zbledne.","まさか…","masaka","Šok: to snad ne!"],[1,"Mladší spolužačka se plaše schová za dveře.","せ、せんぱい…","se, senpai","Stydlivě oslovuje staršího spolužáka"],[1,"Šéf týmu se přísně obrátí na podřízeného.","もう いっかい いえ。","mou ikkai ie","Rozkaz: řekni to ještě jednou (hrubě, nadřízený)"],[1,"Postava ztratí kamaráda v boji a padne na kolena.","うそ だろ…","uso daro","Nevěří tomu: to snad není pravda…"],[1,"Hrdina se po dlouhém boji zvedne a ušklíbne se.","まだまだ これからだ！","madamada korekara da","Odhodlání: ještě zdaleka není konec!"]];
+const TK=[[0,"はじめまして。","Těší mě.","はじめまして。よろしく おねがいします。","hajimemashite. yoroshiku onegaishimasu","Při seznámení se odpovídá stejně a přidává se よろしく.",["いただきます。","ごめんなさい。","おやすみなさい。"]],
+[0,"おげんきですか。","Jak se máš?","はい、げんきです。","hai, genki desu","Odpovídáš na otázku o zdraví: ano, mám se dobře.",["いいえ、いきます。","さようなら。","これは ほん です。"]],
+[0,"なまえは なんですか。","Jak se jmenuješ?","たなかです。","tanaka desu","Na jméno odpovídáš jménem + です.",["はい、そうです。","おいしい です。","あしたです。"]],
+[0,"ありがとう ございます。","Děkuji.","どういたしまして。","dou itashimashite","Na poděkování se odpovídá „není zač“.",["いただきます。","はじめまして。","ごめんください。"]],
+[0,"ごめんなさい！","Omlouvám se!","だいじょうぶ です。","daijoubu desu","Na omluvu: nic se neděje.",["いただきます。","おやすみなさい。","ありがとう。"]],
+[1,"なにを のみますか。","Co si dáš k pití?","コーヒーを おねがいします。","koohii o onegaishimasu","Objednáváš: ~を おねがいします.",["がっこうに いきます。","きのう たべました。","それは ほん です。"]],
+[1,"これは ひゃくえん です。","Tohle stojí sto jenů.","じゃ、これを ください。","ja, kore o kudasai","Po ceně se rozhoduješ a bereš: ~を ください.",["おやすみなさい。","いってきます。","どういたしまして。"]],
+[1,"いただきます！","Dobrou chuť! (před jídlem)","いただきます！","itadakimasu","Před jídlem se říká いただきます všem.",["ごちそうさまでした。","ただいま。","おはよう。"]],
+[2,"このアニメ、みた？","Viděl jsi to anime?","うん、みた！ おもしろかった。","un, mita! omoshirokatta","Kamarádsky: うん + minulý čas.",["はい、わたしは がくせい です。","いいえ、あしたです。","ごめんなさい、ありません。"]],
+[2,"いっしょに かえろう。","Pojďme spolu domů.","うん、いいよ。","un, ii yo","Kamarádský souhlas.",["はじめまして。","どういたしまして。","おやすみなさい。"]],
+[2,"どうしたの？ げんき ない ね。","Co je? Nevypadáš ve své kůži.","ちょっと ねむい だけ。","chotto nemui dake","Neformálně vysvětluješ důvod.",["はい、さようなら。","これは くるま です。","いただきます。"]]];
+{const old={...W};Object.keys(W).forEach(k=>delete W[k]);const B=(name,ic,desc,tag,x)=>({name,ic,desc,tag,wide:1,...x});
+ old.anime=B("Anime okruhy","声","Slovíčka a fráze podle situací: emoce, vztahy, akce, spojky, škola a souboje.","anime",{typ:1,items:mkI('a',AN),groups:["Rychlé reakce a emoce","Lidé a vztahy","Akce a dění","Čas, důvod a spojky","Škola a každodennost","Souboje a síla"]});
+ old.mood=B("Koncovky a citoslovce","ね","Tón věty poznáš podle konce: ne, yo, zo, ze, wa, kamo, darou, i podle citoslovcí.","tón řeči",{mood:1,items:mkI('m',MD),groups:["Měkké koncovky ne, yo, na, wa","Drsné koncovky zo, ze, darou, kamo","Citoslovce a reakce"]});
+ old.level=B("Úrovně mluvy","敬","Stejná věc se řekne jinak podle toho, kdo mluví s kým: kamarádsky, drsně, zdvořile, uctivě.","vztahy",{level:1,sg:1,items:mkI('l',LV),groups:["Jíst","Jít","Omluva","Ty"]});
+ old.spoken=B("Mluvené tvary","口","Učebnice versus rychlá řeč: わからない → わかんない.","realita",{spoken:1,sg:1,items:mkI('p',SP),groups:["〜てる, 〜ちゃう","〜なきゃ, 〜ちゃだめ","Drsné 〜ねえ"]});
+ old.tempo=B("Rychlý poslech","耳","Poslouchej v rychlejším tempu a rozlišuj podobné zvuky: ビル × ビール.","ucho",{tempo:1,sg:1,items:mkI('t',TP),groups:["ビル × ビール","おばさん × おばあさん","おじさん × おじいさん","きて × きって","しゅじん × しじん","ここ × こうこう"]});
+ old.scene=B("Mini-scény","場","Krátká scéna s popisem a jedna věta. Z kontextu a tónu odhadni, co postava myslí.","jako v anime",{scene:1,fwd:1,items:SC.map(x=>({id:'c'+x[2],q:x[2],a:x[4],r:x[3],sc:x[1],g:x[0]})),groups:["Každodennost","Souboje a drama"]});
+ old.talk=B("Konverzace","答","Někdo něco řekne a ty vybereš, co odpovědět. Tady se poprvé opravdu domlouváš.","mluvíš",{talk:1,items:TK.map(x=>({id:'o'+x[1]+x[3],q:x[1],cz:x[2],a:x[3],r:x[4],ex:x[5],bad:x[6],g:x[0]})),groups:["Základní setkání","Jídlo a nákup","Kamarádi (neformálně)"]});
+ ['hira','kata','spec','vocab','words','anime','gram','sent','talk','slang','spoken','mood','level','dlg','tempo','scene','kanji'].forEach(k=>{W[k]=old[k];sels[k]=sels[k]||new Set([0])})}
+ORD.length=0;ORD.push('hira','kata','spec','vocab','words','anime','gram','sent','talk','slang','spoken','mood','level','dlg','tempo','scene');
+/* hra: rozšíření */
+const _ds=ds;ds=function(it){const r=_ds(it);if(G.w.sg){const p=shuf(G.w.items.filter(x=>x.g===it.g&&x!==it));return[...p,...r.filter(x=>!p.includes(x))].slice(0,3)}return r};
+const _mk=mkQ;mkQ=function(it){const w=G.w;
+ if(w.talk)return{it,kd:'fwd',ropt:1,opts:shuf([it.a,...it.bad]),ans:it.a,prompt:'Co odpovíš? ('+it.cz+')',big:it.q};
+ const free=!['listen','read'].includes(G.mode);let q;for(let i=0;i<9;i++){q=_mk(it);if(!((free&&FOC&&q.kd!==FOC)||(w.fwd&&q.kd!=='fwd')))break}
+ if(w.scene)q.prompt='Scéna: '+it.sc+' Co tím postava myslí?';else if(q.kd==='fwd'&&w.level)q.prompt='Kdo takhle mluví a komu?';else if(q.kd==='fwd'&&w.mood)q.prompt='Jaký je tón a smysl?';else if(w.spoken)q.prompt=q.kd==='rev'?'Najdi mluvený tvar':'Najdi učebnicový tvar';
+ return q};
+const _in=info;info=function(it){if(G.w.talk)return`<span class="jp">${it.q}</span> – ${it.cz}<br>↪ <span class="jp" style="font-size:1.3rem">${it.a}</span> <b>(${it.r})</b><br><small>${it.ex}</small>`;return _in(it)};
+speak=function(t){if(!S.snd||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/[\u4e00-\u9fff々]+\[([^\]]+)\]/g,'$1'));u.lang='ja-JP';u.rate=RATE;speechSynthesis.speak(u)}catch(e){}};
+const _st4=start;start=function(k,mode,focus){FOC=focus||null;RATE=(mode==='fast'||W[k].tempo)?1.2:.8;if(mode==='fast')mode='listen';_st4(k,mode)};
+const _ow4=openW;openW=function(k){RATE=W[k].tempo?1.2:.8;_ow4(k);const w=W[k];
+ if(w.talk)[...document.querySelectorAll('.tools button')].filter(b=>/Time|Poslech/.test(b.textContent)).forEach(b=>b.remove());
+ else if(!w.sent&&!w.gram)$('.tools').insertAdjacentHTML('beforeend',`<button class="ghost" onclick="start('${k}','fast')">⚡ Rychlý poslech</button>`)};
+/* pravidlový trenér Sensei */
+const _sub2=submit;submit=function(v){if(!G||G.done)return _sub2(v);const q=G.q,c0=G.combo,it=q.it;_sub2(v);if(!G.done)return;const ok=G.combo>c0,s=S.sk[q.kd]=S.sk[q.kd]||{o:0,n:0};
+ s.n++;if(ok)s.o++;if(s.n>40){s.n*=.7;s.o*=.7}S.rc=(S.rc||[]).concat(ok).slice(-20);if(G.tip&&!ok&&G.w.kana)S.cfe[it.q]=(S.cfe[it.q]||0)+1;save()};
+const acc=k=>{const s=S.sk[k];return s&&s.n>=8?s.o/s.n:null},pc=x=>Math.round(x*100),first=(ks,f)=>ks.find(k=>pct(k)>0&&(!f||W[k][f]))||ks[0];
+const lg=k=>`sels['${k}']=new Set([${wk(k)}]);start('${k}')`;
+function recent(){const r=S.rc||[];return r.length>=10?r.filter(x=>x).length/r.length:null}
+function lessons(){const L=[],add=(p,t,d,f)=>L.push({p,t,d,f}),f=front(),ra=recent();
+ let bd=null,eb=null;Object.keys(W).forEach(k=>{const n=dueN(k);if(n>=3&&(!bd||n>bd.n))bd={k,n}});ORD.forEach(k=>{const n=weakN(k);if(n>=3&&(!eb||n>eb.n))eb={k,n}});
+ if(bd)add(90,'Opakování: '+W[bd.k].name,`Proč: ${bd.n} položek už přeskočilo svůj čas opakování. Teď je oprášit je nejlevnější.`,`start('${bd.k}','review')`);
+ const cfs=Object.entries(S.cfe||{}).sort((a,b)=>b[1]-a[1]),cn=cfs.reduce((a,x)=>a+x[1],0);
+ if(cn>=3)add(85,'Zrádní dvojníci: '+cfs.slice(0,3).map(x=>x[0]).join(' '),`Proč: ${cn}× ses spletl u podobných znaků. Soustředěné kolo na chyby to srovná nejrychleji.`,`start('${W.hira.items.some(i=>i.q===cfs[0][0])?'hira':'kata'}','weak')`);
+ else if(eb)add(80,'Oprav chyby: '+W[eb.k].name,`Proč: ${eb.n} položek ti dělá potíže.`,`start('${eb.k}','weak')`);
+ const lt=acc('listen'),ty=acc('type'),fw=acc('fwd'),rv=acc('rev'),lw=first(['hira','kata','vocab','anime','words']),tw=first(['hira','kata','vocab','spec','slang'],'typ');
+ if(lt!==null&&lt<.7)add(75,'Poslech tě brzdí',`Proč: poslech ${pc(lt)} %${fw!==null?', čtení '+pc(fw)+' %':''}. Bez ucha anime nerozluštíš.`,`start('${lw}','fast')`);
+ if(ty!==null&&fw!==null&&ty<.7&&fw>.8)add(70,'Poznáš, ale nevybavíš si',`Proč: výběr z možností ${pc(fw)} %, psaní ${pc(ty)} %. Zkus kola jen s psaním romaji.`,`start('${tw}','std','type')`);
+ if(rv!==null&&fw!==null&&rv<fw-.2)add(65,'Opačný směr ti dělá potíže',`Proč: z japonštiny ${pc(fw)} %, do japonštiny ${pc(rv)} %. Procvič vybavování znaků.`,`start('${tw}','std','rev')`);
+ if(ra!==null&&ra<.6)add(72,'Zpomal a zpevni základ',`Proč: z posledních ${(S.rc||[]).length} odpovědí jsi trefil ${pc(ra)} %. Hraj jednu malou skupinu dokola.`,lg(f&&W[f].kana?f:'hira'));
+ if(ra!==null&&ra>=.9)add(55,'Jde ti to, přidej plyn',`Proč: ${pc(ra)} % za posledních ${(S.rc||[]).length}. Zkus Time Attack nebo se posuň dál.`,`start('${first(['hira','kata','vocab'])}','time')`);
+ if(S.streak>0&&S.last!==new Date().toDateString())add(50,`Udrž sérii ${S.streak} dní`,'Proč: dnes jsi ještě nehrál. Stačí jedno kolo.',f?lg(f):"start('hira')");
+ const idx=ORD.indexOf(f);for(const k of ORD.slice(0,idx<0?ORD.length:idx))if(pct(k)<70){const gi=wk(k);add(60,`Doučit: ${W[k].name}, ${W[k].groups[gi]}`,`Proč: jsi už dál, ale tady máš ${gavg(k,gi)} %. Pevný základ usnadní další kroky.`,`sels['${k}']=new Set([${gi}]);start('${k}')`)}
+ if(f){let gi=W[f].groups.findIndex((_,i)=>gavg(f,i)<60);if(gi<0)gi=wk(f);add(68,`Teď: ${W[f].name}, ${W[f].groups[gi]}`,`Proč: je to tvoje aktuální etapa (${pct(f)} %).`,`sels['${f}']=new Set([${gi}]);start('${f}')`)}
+ if(pct('hira')>=40&&pct('kanji')<70)add(30,'Kanji (volitelně, zvlášť): '+W.kanji.groups[wk('kanji')],'Proč: samostatná větev na změnu, když chceš.',lg('kanji'));
+ if(!L.length)add(1,'Time Attack','Všechno máš zvládnuté. Pokoř svůj rekord.',"start('hira','time')");
+ return L.sort((a,b)=>b.p-a.p).slice(0,4)}
+function senseiSays(){const ra=recent(),d=dd().n;
+ return'Sensei: '+(ra===null?'Zahraj pár kol a naučím se, co ti jde a co ne.':ra>=.9?'Dneska ti to jde skvěle, takže tě budu tlačit dopředu.':ra<.6?'Poslední kola byla těžká. Vrátíme se o krok zpět a zpevníme základ.':'Držíš stabilní tempo.')+(d>=S.goal?' Denní cíl máš hotový.':'')+' Rady vycházejí z tvých posledních odpovědí, chyb, opakování a typů úloh.'}
+function topHTML(){const d=dd(),f=front(),KK=['hira','kata'],WW=['vocab','words','anime','spec','slang','spoken'],PH={hira:'Fáze 1 · Písmo',vocab:'Fáze 2 · Slova a stavba vět',talk:'Fáze 3 · Komunikace',dlg:'Fáze 4 · Anime v praxi'};
+ return`<div class="hero"><div><b>${known(KK)}</b> / ${tot(KK)}<br>znaků už umíš číst</div><div><b>${known(WW)}</b> / ${tot(WW)}<br>slov a frází znáš</div><div>🎯 Denní cíl: <b>${Math.min(d.n,S.goal)}</b>/${S.goal}<div class="bar"><i style="width:${Math.min(100,d.n/S.goal*100)}%"></i></div></div></div>
+ <h2 class="jp" style="margin-bottom:10px">Tvoje cesta</h2><div class="pth">${ORD.map(k=>{const p=pct(k),on=k===f;return(PH[k]?`<h3 class="ph">${PH[k]}</h3>`:'')+`<div class="stg ${on?'cur':''} ${p>=70?'dn':''}"><b class="jp">${W[k].ic}</b><div><span>${W[k].name} · ${p} %</span><div class="bar"><i style="width:${p}%"></i></div></div>${on?`<button class="ghost" onclick="advance('${k}')">Jsem připravený, jdu dál</button>`:p>=70?'<em>✓ zvládnuto</em>':S.adv[k]?`<button class="ghost" onclick="S.adv['${k}']=0;save();home()">přeskočeno, vrátit</button>`:''}</div>`}).join('')}</div>`}
+/* export / import bez hesla */
+const KP='nihongo-dojo/ndsave/v1';
+async function expP(){try{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),it=150000,ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(KP,salt,it),enc.encode(JSON.stringify({app:'nihongo-dojo',schema:SCHEMA,at:Date.now(),state:S}))));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'nd-enc',v:1,kdf:'PBKDF2-SHA256',it,salt:b64(salt),iv:b64(iv),data:b64(ct)})],{type:'application/json'}));a.download='nihongo-dojo-postup-'+new Date().toISOString().slice(0,10)+'.ndsave';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999);toast('Postup uložen')}catch(e){toast('Export se nepovedl')}}
+async function impP(f){if(!f)return;let o,p;try{o=JSON.parse(await f.text());if(o.format!=='nd-enc')throw 0}catch(e){return toast('Tohle není soubor z Nihongo Dojo')}
+ const tr=async pw=>JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(o.iv)},await ckey(pw,ub(o.salt),o.it),ub(o.data))));
+ try{p=await tr(KP)}catch(e){const pw=prompt('Tenhle soubor je ze starší verze a chce heslo:');if(!pw)return;try{p=await tr(pw)}catch(e2){return toast('Soubor nejde otevřít (špatné heslo nebo je poškozený)')}}
+ if((p.schema||0)>SCHEMA)return toast('Soubor je z novější verze. Nejdřív aktualizuj aplikaci.');
+ const n=migrate(p.state);try{localStorage.setItem('nd-backup',JSON.stringify(S))}catch(e){}
+ if(confirm('OK = sloučit s tvým postupem (u každé položky se vezme lepší výsledek).\nZrušit = nahradit celý postup importovaným.'))mergeS(n);else{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,n)}
+ S.schema=SCHEMA;save();hud();fu();home();toast('Postup načten')}
+const _mg=mergeS;mergeS=function(n){_mg(n);S.sk={...(n.sk||{}),...S.sk};const c={...S.cfe};for(const k in n.cfe)c[k]=Math.max(c[k]||0,n.cfe[k]);S.cfe=c};
+const _h4=home;home=function(){_h4();const a=$('#app'),io=a.querySelector('.io');
+ if(io){io.querySelector('small').textContent='Postup se ukládá jen v tomhle prohlížeči. Export ti ho zazálohuje nebo přenese jinam.';io.querySelector('button').textContent='💾 Exportovat postup';a.querySelector('.sub').after(io)}
+ a.querySelectorAll('h2').forEach(h=>{if(/lekce/.test(h.textContent)){h.textContent='Sensei radí';h.insertAdjacentHTML('afterend',`<p class="sub" style="margin-bottom:10px">${senseiSays()}</p>`)}})};
 home();
 </script>
 </body>
