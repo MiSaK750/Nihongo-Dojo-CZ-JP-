@@ -1002,5 +1002,45 @@ const _h11=home;home=function(){T=null;_h11()};
 document.addEventListener('keydown',e=>{if(T&&T.done&&e.key==='Enter'&&document.activeElement.id!=='tnx')trnNext()});
 home();
 </script>
+<style>
+.ov{position:fixed;inset:0;background:#000b;z-index:40;display:grid;place-items:center}
+.dlg{background:var(--washi);color:var(--sumi);border-radius:14px;padding:22px;max-width:430px;margin:16px;text-align:left}.dlg .row{justify-content:flex-start}
+</style>
+<script>
+/* ===== v12: odvozené znaky + nápověda jen u doporučených lekcí ===== */
+{const items=[],add=(g,q,a,r,ex,bk,tg)=>items.push({id:'dv'+g+q,q,a,r,ex,bk,tg,g});
+ const D=['か','き','く','け','こ','さ','し','す','せ','そ','た','て','と','は','ひ','ふ','へ','ほ'],P=['は','ひ','ふ','へ','ほ'];
+ D.forEach(b=>{const d=(b+'\u3099').normalize('NFC');if(!CR[d])return;add(0,`${b} ＋ ゛`,d,CR[d],`Tenten ゛ hlásku zazvoní: ${CR[b]} → ${CR[d]}.`,'h'+b,'h'+d);
+  const kb=kata(b),kd=(kb+'\u3099').normalize('NFC');add(3,`${kb} ＋ ゛`,kd,CR[d],`Tenten ゛ platí i v katakaně: ${CR[b]} → ${CR[d]}.`,'k'+kb,'k'+kd)});
+ P.forEach(b=>{const d=(b+'\u309a').normalize('NFC'),kb=kata(b),kd=(kb+'\u309a').normalize('NFC');
+  add(1,`${b} ＋ ゜`,d,CR[d],`Maru ゜ změní h na p: ${CR[b]} → ${CR[d]}.`,'h'+b,'h'+d);add(3,`${kb} ＋ ゜`,kd,CR[d],`Maru ゜ platí i v katakaně: ${CR[b]} → ${CR[d]}.`,'k'+kb,'k'+kd)});
+ W.hira.items.filter(i=>i.q.length===2).forEach(i=>add(2,`${i.q[0]} ＋ ${i.q[1]}`,i.q,i.r,`${i.q[0]} a malé ${i.q[1]} se čtou jako jedna slabika: ${i.r}.`,'h'+i.q[0],i.id));
+ W.hira.items.filter(i=>i.g<=9&&i.q.length===1).forEach(i=>add(4,`${i.q} → katakana`,kata(i.q),i.r,`Stejná hláska „${i.r}“, jiný tvar. Hiragana je oblá, katakana ostrá.`,'h'+i.q,'k'+kata(i.q)));
+ const old={...W};old.deriv={name:"Odvozené znaky",ic:"゛",desc:"Znaky nejsou nezávislé: čárka ゛ změní hlásku (し → じ), kolečko ゜ udělá p (は → ぱ), malé ゃゅょ spojí slabiku a katakana je jen jiný tvar téže hlásky. Odvoď znak, nebifluj.",tag:"odvozuj",wide:1,kana:1,typ:1,deriv:1,sg:1,items,groups:["Tenten ゛ (hiragana)","Maru ゜ (hiragana)","Malé ゃ ゅ ょ","Tenten a maru v katakaně","Hiragana → katakana"]};
+ Object.keys(W).forEach(k=>delete W[k]);['hira','kata','deriv','trans','spec','vocab','words','anime','gram','sent','gen','talk','slang','spoken','mood','level','dlg','tempo','scene','kanji'].forEach(k=>W[k]=old[k]);sels.deriv=new Set([0]);
+ items.forEach(i=>KR[i.q]=i.a)}
+ORD.splice(ORD.indexOf('kata')+1,0,'deriv');
+const _mk12=mkQ;mkQ=function(it){const q=_mk12(it);if(G.w.deriv){const g4=it.g===4;q.prompt=q.kd==='type'?'Napiš čtení výsledného znaku (romaji)':q.kd==='rev'?'Z čeho znak vznikl?':g4?'Jak se tenhle znak píše v katakaně?':'Jaký znak vznikne?'}return q};
+const _in12=info;info=function(it){if(G.w.deriv)return`<span class="jp" style="font-size:1.4rem">${it.q} = ${it.a}</span> (<b>${it.r}</b>)<br><small>${it.ex}</small>`;return _in12(it)};
+const _ow12=openW;openW=function(k){_ow12(k);if(k==='deriv')[...document.querySelectorAll('.tools button')].filter(b=>/Time|Poslech|Rychlý/.test(b.textContent)).forEach(b=>b.remove())};
+/* doporučení: odvozeniny, které jdou z toho, co už umíš */
+function dvK(){let best=null;[0,1,2,3].forEach(g=>{const n=W.deriv.items.filter(i=>i.g===g&&(S.m[i.bk]||0)>=3&&(S.m[i.tg]||0)<3).length;if(n>=3&&(!best||n>best.n))best={g,n}});return best}
+let HINT=0,HNEXT=0;
+const _ls12=lessons;lessons=function(){let L=_ls12();const b=dvK();
+ if(b)L.push({p:66,t:`Odvozené znaky: ${W.deriv.groups[b.g]}`,d:`Proč: základní znaky u ${b.n} odvozenin už umíš, odvozeniny ještě ne. Stačí změnit tvar nebo přidat čárku.`,f:`sels['deriv']=new Set([${b.g}]);start('deriv')`});
+ L.sort((a,c)=>c.p-a.p);L=L.slice(0,5);L.forEach(l=>{if(/^(Teď|Doučit|Odvozené|Kanji)/.test(l.t))l.f=`recAsk('${btoa(l.f)}')`});return L};
+function recAsk(b){const c=atob(b),o=document.createElement('div');o.className='ov';
+ o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><h3 class="jp">Chceš nápovědu k novým znakům?</h3><p style="margin:8px 0 14px;line-height:1.45">U znaků, které jsi ještě nezkoušel, ti při první otázce ukážu, jak si je zapamatovat nebo od čeho je odvodit. Potom se učíš bez nápověd.</p><div class="row"><button class="play" id="o1">S nápovědou</button><button class="ghost" style="color:var(--sumi);background:#00000014" id="o2">Bez nápovědy</button></div></div>`;
+ document.body.appendChild(o);const go=h=>{o.remove();HNEXT=h;Function(c)()};$('#o1').onclick=()=>go(1);$('#o2').onclick=()=>go(0);o.onclick=e=>{if(e.target===o)o.remove()};$('#o1').focus()}
+const _st12=start;start=function(k,m,f){HINT=HNEXT;HNEXT=0;_st12(k,m,f)};
+function hintHTML(it){const w=G.w;let t='',gl=it.q;
+ if(w.deriv){t=it.ex;gl=it.a}
+ else if(w.kana||G.k==='kanji'){t=mtext(it.q);if(EQ[it.q])t+=`<div class="eq">${EQ[it.q].split('+').map(p=>`<i class="jp">${p}</i>`).join('+')}=<i class="jp">${it.q}</i></div>`;
+  if(it.q>='\u30a0'&&it.q.length===1&&hz(it.q)!==it.q)t+=`<br>Odvozeno od hiragany: <b>${hz(it.q)}</b> (stejná hláska, ostřejší tvar).`}
+ else return '';
+ return t?`<div class="mc" style="margin-bottom:12px;text-align:left"><span class="vz"><span class="c jp">${gl}</span><em>${EM[gl]||''}</em></span><span><b>🆕 Nový znak: nápověda jen poprvé</b><br>${t}</span></div>`:''}
+const _dq12=drawQ;drawQ=function(){_dq12();if(!HINT||!G||G.mode==='time'||G.mode==='read')return;const it=G.q.it;if(S.t[it.id]||(S.m[it.id]||0)>0)return;const h=hintHTML(it);if(h)$('.qcard').insertAdjacentHTML('afterbegin',h)};
+home();
+</script>
 </body>
 </html>
