@@ -910,5 +910,97 @@ const _in9=info;info=function(it){if(G.w.gen){const q=G.q;return`<span class="jp
 const _sub9=submit;submit=function(v){if(G&&!G.done&&G.q&&G.q.gen){const j=G.pick.map(x=>x.s).join('');G.q.ans=gv(G.q,G.pick)?j:'\u0000'+G.q.canon.join('')}return _sub9(v)};
 home();
 </script>
+<style>
+.uk{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}.ub{display:flex;flex-direction:column;align-items:center;gap:4px}.ub span{font-size:1.6rem}
+.ub input{width:4.4em;text-align:center;font:inherit;font-size:1.1rem;padding:6px;border-radius:8px;border:2px solid #cfc4aa;background:#fff;color:var(--sumi)}
+.chps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.chp{display:flex;flex-direction:column;align-items:center;border-radius:8px;padding:4px 10px;background:#fff;border:2px solid #cfc4aa}
+.chp.g{background:var(--matcha);border-color:#3f8f63}.chp.b{background:#f1a19b;border-color:var(--hanko)}.chp b{font-size:1.5rem;font-weight:400}.chp small{font-size:.8rem}
+</style>
+<script>
+/* ===== v11: Přepis ===== */
+const CR={};KG.forEach(g=>{const c=g[1].split(' '),r=g[2].split(' ');c.forEach((ch,i)=>CR[ch]=r[i])});
+const hz=c=>c.replace(/[\u30a1-\u30f6]/g,x=>String.fromCharCode(x.charCodeAt(0)-96));
+const ALR=[['shi','si'],['chi','ti'],['tsu','tu'],['fu','hu'],['ji','zi'],['sha','sya'],['shu','syu'],['sho','syo'],['cha','tya'],['chu','tyu'],['cho','tyo'],['ja','zya','jya'],['ju','zyu','jyu'],['jo','zyo','jyo']];
+const alts=r=>ALR.find(x=>x[0]===r)||[r],SM=/[ゃゅょ]/;
+function unitsOf(tok){const U=[],s=[...tok];
+ if(tok==='は')return[{c:tok,o:['wa'],k:'part',id:'h'+tok}];if(tok==='を')return[{c:tok,o:['o','wo'],k:'part',id:'h'+tok}];if(tok==='へ')return[{c:tok,o:['e'],k:'part',id:'h'+tok}];
+ for(let i=0;i<s.length;i++){const c=s[i],sc=c>='\u30a0'?'k':'h',h=hz(c);
+  if(h==='っ'){const n=s[i+1];if(!n)continue;const y=SM.test(hz(s[i+2]||'')),r=CR[y?hz(n)+hz(s[i+2]):hz(n)];if(!r)continue;const cc=n+(y?s[i+2]:'');
+   U.push({c:c+cc,o:alts(r).map(a=>a.startsWith('ch')?'t'+a:a[0]+a),k:'gem',id:sc+cc});i+=y?2:1;continue}
+  if(c==='ー'){const p=U[U.length-1];if(p)U.push({c,o:[p.o[0].slice(-1)],k:'long'});continue}
+  const nx=hz(s[i+1]||'');if(SM.test(nx)){const r=CR[h+nx];if(r){U.push({c:c+s[i+1],o:alts(r),k:'yoon',id:sc+c+s[i+1]});i++;continue}}
+  const r=CR[h];if(r)U.push({c,o:alts(r),k:h==='ん'?'n':'std',id:sc+c})}
+ return U}
+const romOf=tk=>tk.map(t=>unitsOf(t).map(u=>u.o[0]).join('')).join(' ');
+{const it=(q,a,tk,g)=>({id:'tr'+q,q,a,tk,g,r:romOf(tk)});const hasK=s=>/[\u30a0-\u30ff]/.test(s);
+ const items=[...HW.map(x=>it(x[0],x[2],[x[0]],0)),...KW.map(x=>it(x[0],x[2],[x[0]],1)),...SPC.filter(x=>x[0]===2).map(x=>it(x[1],x[3],[x[1]],1)),
+  ...W.sent.items.map(s=>it(s.q,s.a,s.t,hasK(s.q)?3:2))];
+ const old={...W};old.trans={name:"Přepis",ic:"写",desc:"Přečti slova a věty a přepiš je do latinky (nebo obráceně z latinky do kany). Vyhodnotím každý znak zvlášť a řeknu ti, proč jsi chyboval. Zkusíš si, že znaky opravdu umíš číst.",tag:"po znacích",wide:1,trans:1,items,groups:["Slova v hiraganě","Slova v katakaně","Věty v hiraganě","Věty s katakanou"]};
+ Object.keys(W).forEach(k=>delete W[k]);['hira','kata','trans','spec','vocab','words','anime','gram','sent','gen','talk','slang','spoken','mood','level','dlg','tempo','scene','kanji'].forEach(k=>W[k]=old[k]);sels.trans=new Set([0])}
+ORD.splice(ORD.indexOf('kata')+1,0,'trans');
+const IDS=new Set([...W.hira.items,...W.kata.items].map(i=>i.id));
+function bump(id,ok){if(!id||!IDS.has(id))return;const m=S.m[id]||0;S.m[id]=ok?(m<4?m+1:m):Math.max(0,m-1);if(ok)delete S.err[id];else S.err[id]=1;S.t[id]=Date.now()}
+function align(raw,U){const s=raw.toLowerCase().replace(/[^a-z]/g,'');let p=0;const R=[];
+ U.forEach((u,i)=>{const m=u.o.find(o=>s.startsWith(o,p));if(m){R.push({u,c:u.c,exp:u.o[0],got:m,ok:1});p+=m.length;return}
+  const nx=U[i+1],L0=u.o[0].length;let L=L0;for(const l of[L0,L0-1,L0+1,1]){if(l<0)continue;if(!nx||nx.o.some(o=>s.startsWith(o,p+l))){L=l;break}}
+  R.push({u,c:u.c,exp:u.o[0],got:s.slice(p,p+L),ok:0});p+=L});
+ return{R,left:s.slice(p)}}
+let T=null;
+function trnStart(mode,pool){T={mode,pool,n:0,total:8,perf:0,uok:0,utot:0,xp:0,bad:{},cs:0,last:null,done:false};trnNext()}
+function trnNext(){if(!T)return;if(T.n>=T.total)return trnEnd();let p=T.pool;if(p.length>1)p=p.filter(i=>i!==T.last);
+ const wt=p.map(i=>6-(S.m[i.id]||0));let r=Math.random()*wt.reduce((a,b)=>a+b,0),it=p[0];for(let i=0;i<p.length;i++){r-=wt[i];if(r<=0){it=p[i];break}}
+ T.last=T.it=it;T.n++;T.done=false;T.k=T.mode==='mix'?rp(['celek','znaky']):T.mode;T.U=it.tk.flatMap(unitsOf);T.pick=[];
+ if(T.k==='rev'){const E=[...it.tk.join('')],ex=[...new Set(E)],kW=E.some(c=>c>='\u30a0'&&c!=='ー'),hW=E.some(c=>c<'\u30a0'),
+  part=ex.flatMap(c=>{const s=CF.find(x=>x[0].includes(c));return s?[...s[0]]:[]}),pl=[...W.hira.items,...W.kata.items].map(i=>i.q).filter(q=>q.length===1&&(q>='\u30a0'?kW:hW));
+  const dis=[...new Set([...shuf(part),...shuf(pl)])].filter(x=>!ex.includes(x)&&(x>='\u30a0'?kW:hW)).slice(0,4);T.E=E;T.tiles=shuf([...E,...dis]).map((s,k)=>({s,k,u:0}))}
+ trnDraw()}
+function trnTiles(){const b=t=>`<button class="tile jp" onclick="trnTile(${t.k})">${t.s}</button>`;$('#sl').innerHTML=T.pick.map(b).join('');$('#pl').innerHTML=T.tiles.filter(t=>!t.u).map(b).join('')}
+function trnTile(k){if(T.done)return;const t=T.tiles[k];if(t.u){t.u=0;T.pick=T.pick.filter(x=>x!==t)}else{t.u=1;T.pick.push(t)}trnTiles()}
+function trnUndo(){if(T.done||!T.pick.length)return;const t=T.pick.pop();t.u=0;trnTiles()}
+function trnDraw(){const it=T.it,k=T.k,disp=it.tk.join(' ');let big,body,pr;
+ if(k==='rev'){pr='Napiš kanou: vyber znaky ve správném pořadí (některé jsou navíc)';big=`<div class="qbig sm">${it.r}</div>`;
+  body=`<div class="slot" id="sl"></div><div class="pool" id="pl"></div><div class="row"><button class="ghost" onclick="trnUndo()">⌫ zpět</button><button class="play" onclick="trnCheck()">Zkontrolovat</button></div>`}
+ else{pr=k==='znaky'?'Přepiš každý znak zvlášť do latinky':'Přepiš celé do latinky';big=`<div class="qbig jp sm">${disp}</div>`;
+  body=(k==='znaky'?`<div class="uk">${T.U.map((u,i)=>`<label class="ub"><span class="jp">${u.c}</span><input data-i="${i}" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="6" aria-label="Znak ${u.c}"></label>`).join('')}</div>`:`<input class="ti" id="ti" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Přepis">`)+`<div class="row"><button class="play" onclick="trnCheck()">Zkontrolovat</button></div>`}
+ $('#app').innerHTML=`<div class="hud"><button class="ghost" onclick="openW('trans')" aria-label="Ukončit">✕</button><div class="bar"><i style="width:${(T.n-1)/T.total*100}%"></i></div><div class="pill">${T.n}/${T.total}</div></div><div class="qcard"><div class="pr">${pr}</div>${big}${body}<div class="fb" id="fb"></div></div>`;
+ if(k==='rev')trnTiles();
+ const ins=[...document.querySelectorAll('.ub input,#ti')];ins.forEach((x,i)=>x.onkeydown=e=>{if(e.key==='Enter'){e.stopPropagation();e.preventDefault();ins[i+1]?ins[i+1].focus():trnCheck()}});if(ins[0])ins[0].focus()}
+function trHint(r,rev){const u=r.u||{},c=r.c;let t='';const o=rev?r.got:(r.got&&RK[r.got]?(c[0]>='\u30a0'?kata(RK[r.got]):RK[r.got]):'');
+ if(u.k==='part')t=`<b>${c}</b> se jako částice čte „${u.o[0]}“, ne podle znaku.`;
+ else if(c==='っ'||c==='ッ'||u.k==='gem')t='Malé っ zdvojí následující souhlásku (きって = kitte, マッチ = matchi).';
+ else if(c==='ー'||u.k==='long')t='ー prodlužuje předchozí samohlásku, napiš ji dvakrát (ケーキ = keeki).';
+ else{t=`<b>${c}</b> se čte „${r.exp}“${r.got?', ty jsi napsal „'+r.got+'“':''}. `;if(o&&o!==c){t+=ctip(c,o)||''}}
+ const m=mtext(c[0]==='っ'?c:c);return`<div class="mc" style="margin-top:8px"><span class="vz"><span class="c jp">${c.length>2?c[c.length-1]:c}</span><em>${EM[c]||''}</em></span><span>${t}${m&&u.k!=='part'?'<br>🧠 '+m:''}</span></div>`}
+function trnCheck(){if(!T||T.done)return;const it=T.it,k=T.k;let R=[],extra='';
+ if(k==='celek'){const v=$('#ti').value.trim();if(!v)return;const a=align(v,T.U);R=a.R;extra=a.left}
+ else if(k==='znaky'){const ins=[...document.querySelectorAll('.ub input')].map(x=>x.value.toLowerCase().replace(/[^a-z]/g,''));if(!ins.some(x=>x))return;R=T.U.map((u,i)=>({u,c:u.c,exp:u.o[0],got:ins[i],ok:u.o.includes(ins[i])?1:0}))}
+ else{if(!T.pick.length)return;R=T.E.map((c,i)=>{const g=T.pick[i]?T.pick[i].s:'';return{c,exp:c,got:g,ok:g===c?1:0}});if(T.pick.length>T.E.length)extra='x'}
+ T.done=true;const perf=R.every(r=>r.ok)&&!extra,okn=R.filter(r=>r.ok).length,before=lvl(),rev=k==='rev';
+ R.forEach(r=>{const id=r.u?r.u.id:((r.c>='\u30a0'?'k':'h')+r.c);bump(id,r.ok);if(!r.ok){T.bad[r.c]=(T.bad[r.c]||0)+1;const o=rev?r.got:(r.got&&RK[r.got]?RK[r.got]:'');if(o&&CF.some(x=>x[0].includes(hz(r.c))&&x[0].includes(o)))S.cfe[r.c]=(S.cfe[r.c]||0)+1}});
+ const m0=S.m[it.id]||0;S.m[it.id]=perf?Math.min(5,m0+1):Math.max(0,m0-1);if(perf)delete S.err[it.id];else S.err[it.id]=1;S.t[it.id]=Date.now();
+ const gain=okn+(perf?8:0);S.xp+=gain;T.xp+=gain;T.uok+=okn;T.utot+=R.length;if(perf){T.perf++;T.cs++;dd().n++}else T.cs=0;
+ const s=S.sk['trans:'+k]=S.sk['trans:'+k]||{o:0,n:0};s.n++;if(perf)s.o++;S.rc=(S.rc||[]).concat(perf).slice(-20);save();hud();
+ if(lvl()>before){toast('Level up! Lv '+lvl());sfx.up()}else sfx[perf?'ok':'bad'](T.cs);if(T.cs===3)burst('🔥 3 v řadě bez chyby!');
+ document.querySelectorAll('.ub input,#ti,.tile').forEach(x=>x.disabled=true);
+ const hints=[],seen=new Set();R.filter(r=>!r.ok).forEach(r=>{if(!seen.has(r.c)&&hints.length<4){seen.add(r.c);hints.push(trHint(r,rev))}});
+ $('#fb').innerHTML=`<div class="${perf?'good':'nope'}">${perf?'Perfektní! +'+gain+' XP':`Správně ${okn} z ${R.length}. +${gain} XP`}</div>
+ <div class="chps">${R.map(r=>`<span class="chp ${r.ok?'g':'b'}"><b class="jp">${r.c}</b><small>${r.ok?r.exp:(r.got||'∅')+' → '+r.exp}</small></span>`).join('')}</div>${extra&&!rev?`<div class="tip">Navíc jsi napsal: „${esc(extra)}“.</div>`:extra?'<div class="tip">Vybral jsi víc znaků, než slovo má.</div>':''}
+ <span class="jp" style="font-size:1.3rem">${it.tk.join(' ')}</span> = <b>${it.r}</b> – ${it.a}${hints.join('')}
+ <div class="row" style="margin-top:12px"><button class="play" id="tnx" onclick="trnNext()">${T.n>=T.total?'Výsledek':'Další'}</button></div>`;speak(it.tk.join(''));$('#tnx').focus()}
+function trnEnd(){const today=new Date().toDateString();if(S.last!==today){S.streak=S.last===new Date(Date.now()-864e5).toDateString()?S.streak+1:1;S.last=today}save();hud();
+ const bad=Object.entries(T.bad).sort((a,b)=>b[1]-a[1]).slice(0,5),pc=T.utot?Math.round(100*T.uok/T.utot):0,mode=T.mode,pool=T.pool;if(T.perf>=6)burst('Skvělé kolo!');
+ $('#app').innerHTML=`<div class="res"><h1 class="jp">Přepis hotový</h1><p class="sub" style="margin:0 auto">Bez chyby ${T.perf} z ${T.total} · správných znaků ${pc} % · +${T.xp} XP</p>
+ ${bad.length?`<h3 class="ph">Nejčastější chyby</h3><div class="mng" style="text-align:left">${bad.map(b=>`<div class="mc"><span class="vz"><span class="c jp">${b[0].length>2?b[0][b[0].length-1]:b[0]}</span><em>${EM[b[0]]||''}</em></span><span><b>${b[1]}×</b><br>${mtext(b[0])||'Pravidlo najdeš v pomůckách.'}</span></div>`).join('')}</div>`:'<p class="sub" style="margin:10px auto">Žádné chyby, znaky opravdu čteš.</p>'}
+ <div class="row"><button class="play" id="tre">Hrát znovu</button><button class="ghost" onclick="openW('trans')">Zpět na Přepis</button><button class="ghost" onclick="home()">Domů</button></div></div>`;
+ $('#tre').onclick=()=>trnStart(mode,pool)}
+const _st11=start;start=function(k,mode,focus){if(k!=='trans')return _st11(k,mode,focus);const w=W.trans;let pool;
+ if(['weak','review','known'].includes(mode)){REVQ=mode==='weak'?0:mode==='review'?1:2;pool=w.items.filter(weak);REVQ=0;if(!pool.length)return toast('Tady zatím nic takového není.')}
+ else{pool=w.items.filter(i=>sels.trans.has(i.g));if(!pool.length)return toast('Vyber aspoň jednu skupinu')}
+ trnStart(['celek','znaky','mix','rev'].includes(mode)?mode:'mix',pool)};
+const _ow11=openW;openW=function(k){T=null;_ow11(k);if(k==='trans')$('.tools').innerHTML=`<button class="play" onclick="start('trans','mix')">🎲 Mix</button><button class="ghost" onclick="start('trans','znaky')">🔤 Po znacích</button><button class="ghost" onclick="start('trans','celek')">✍️ Celek</button><button class="ghost" onclick="start('trans','rev')">↩ Latinka → kana</button><button class="ghost" onclick="start('trans','weak')">🛠 Chyby (${weakN('trans')})</button><button class="ghost" onclick="start('trans','review')">🔁 Opakování (${dueN('trans')})</button><button class="ghost" onclick="selAll('trans',1)">Vybrat vše</button><button class="ghost" onclick="selAll('trans',0)">Zrušit výběr</button>`};
+const _h11=home;home=function(){T=null;_h11()};
+document.addEventListener('keydown',e=>{if(T&&T.done&&e.key==='Enter'&&document.activeElement.id!=='tnx')trnNext()});
+home();
+</script>
 </body>
 </html>
