@@ -808,5 +808,107 @@ const _sub6=submit;submit=function(v){if(!G||G.done)return _sub6(v);const c0=G.c
  const h=`<div class="mc" style="margin-top:12px"><span class="vz"><span class="c jp">${it.q}</span><em>${EM[it.q]||''}</em></span><span><b>🧠 Jak si to zapamatovat</b><br>${t}${eq}</span></div>`;
  const r=$('#fb .row');if(r)r.insertAdjacentHTML('beforebegin',h);else $('#fb').insertAdjacentHTML('beforeend',h)};
 </script>
+<script>
+/* ===== v8: výslovnost kanji, procházení znalostí, čísla ===== */
+const RK={};KG.forEach(g=>{const c=g[1].split(' '),r=g[2].split(' ');c.forEach((ch,i)=>{if(!RK[r[i]])RK[r[i]]=ch})});RK.n='ん';
+function r2k(s){s=s.toLowerCase().replace(/[^a-z]/g,'');let o='';while(s){let m=null;for(const l of[3,2,1]){const p=s.slice(0,l);if(RK[p]){m=p;break}}if(!m)return null;o+=RK[m];s=s.slice(m.length)}return o}
+const KR={};W.kanji.items.forEach(i=>{const k=r2k(i.r.split(' / ')[0]);if(k)KR[i.q]=k});
+const _spk=speak;speak=function(t){_spk(KR[t]||t)};
+/* procházení toho, co už umíš */
+function due(i){const m=S.m[i.id]||0;if(REVQ===2)return m>=3;return m>0&&(!S.t||!S.t[i.id]||Date.now()-S.t[i.id]>IV[m])}
+const _st8=start;start=function(k,mode,focus){
+ if(mode==='known'){REVQ=2;const n=W[k].items.filter(weak).length;if(n<4){REVQ=0;return toast('Zatím toho nemáš dost zvládnutého na procházení.')}
+  try{_st8(k,'weak',focus)}finally{REVQ=0}if(G)G.mode='known';return}
+ _st8(k,mode,focus)};
+const _ls=lessons;lessons=function(){const L=_ls();let b=null;
+ Object.keys(W).forEach(k=>{const kn=W[k].items.filter(i=>(S.m[i.id]||0)>=3);if(kn.length<6)return;const last=Math.max(0,...kn.map(i=>S.t[i.id]||0)),days=last?Math.floor((Date.now()-last)/864e5):99;
+  if(!b||days>b.days||(days===b.days&&kn.length>b.n))b={k,days,n:kn.length}});
+ if(b){const when=b.days>=99?'dlouho':b.days===0?'dnes':`před ${b.days} dny`;L.push({p:45,t:'Projít si, co už umíš: '+W[b.k].name,d:`Proč: ${b.n} položek máš zvládnutých a naposledy jsi je procházel ${when}. Rychlý přehled drží znalosti.`,f:`start('${b.k}','known')`})}
+ return L.sort((a,b)=>b.p-a.p).slice(0,5)};
+const _ow8=openW;openW=function(k){_ow8(k);$('.tools').insertAdjacentHTML('beforeend',`<button class="ghost" onclick="start('${k}','known')">🔄 Projít, co umím</button>`)};
+/* čísla: u číselných otázek jen čísla, a to číslicí nebo slovem */
+const NW={1:'jedna',2:'dvě',3:'tři',4:'čtyři',5:'pět',6:'šest',7:'sedm',8:'osm',9:'devět',10:'deset',100:'sto'};
+const nf=n=>Math.random()<.5?String(n):(NW[n]||String(n));
+const _mk8=mkQ;mkQ=function(it){const q=_mk8(it),w=G.w;if(!/^\d+$/.test(it.a)||q.kd==='build'||q.kd==='type')return q;
+ const d=shuf(w.items.filter(x=>/^\d+$/.test(x.a)&&x.a!==it.a)).slice(0,3);if(d.length<3)return q;
+ if(q.kd==='fwd'){const f=[it,...d].map(x=>nf(+x.a));q.ans=f[0];q.opts=shuf(f)}
+ else if(q.kd==='rev'){q.big=nf(+it.a);q.opts=shuf([it,...d].map(x=>x.q));q.ans=it.q}
+ else if(q.kd==='listen'){q.opts=shuf([it,...d].map(x=>x.q));q.ans=it.q}
+ return q};
+home();
+</script>
+<script>
+/* ===== v9: vyhledávání ===== */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nz=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s'\-・、。！？!?.,…]/g,'');
+function srch(){G=null;curW=null;if(window.speechSynthesis)speechSynthesis.cancel();
+ $('#app').innerHTML=`<button class="back" onclick="home()">← Zpět</button><h1 class="jp">Vyhledávání</h1>
+ <p class="sub">Napiš znak, slovo, romaji nebo český význam. Zjistíš, jestli to už v nějaké lekci je.</p>
+ <input class="ti" id="sq" style="max-width:520px;margin-bottom:14px;text-align:left" placeholder="např. 水, mizu, voda, ねこ…" oninput="sres()" autocomplete="off" aria-label="Hledat"><div id="sr"></div>`;$('#sq').focus();sres()}
+function sres(){const raw=$('#sq').value.trim(),q=nz(raw);let h='';
+ if(q){const res=[];
+  Object.keys(W).forEach(k=>W[k].items.forEach(it=>{const f=[it.q.replace(/\[[^\]]*\]/g,''),it.q.replace(/[\u4e00-\u9fff々]+\[([^\]]+)\]/g,'$1'),it.r,it.a,it.cz,it.sc,it.ex,it.t&&it.t.join('')].filter(Boolean).map(nz);
+   const ex=f.some(x=>x===q),pa=!ex&&q.length>1&&f.some(x=>x.includes(q));if(ex||pa)res.push({k,it,ex})}));
+  res.sort((a,b)=>b.ex-a.ex);const ne=res.filter(r=>r.ex).length;
+  h+=ne?`<h3 class="ph">✓ Už je v lekcích</h3>`:`<h3 class="ph">Zatím v žádné lekci není: „${esc(raw)}“</h3>${res.length?'<p class="sub" style="margin:0 0 8px">Přesná shoda nenalezena, ale tohle je podobné:</p>':''}`;
+  h+=`<div class="mng">${res.slice(0,40).map(r=>{const w=W[r.k],it=r.it,m=S.m[it.id]||0,st=m>=3?'✓ znáš':m>0?'učíš se':'zatím nezkoušeno';
+   return`<button class="mc" onclick="openW('${r.k}')"><span class="jp" style="font-size:1.5rem;min-width:3rem;text-align:center">${it.q}</span><span><b>${esc(it.r)}</b>${w.kana?'':' · '+esc(it.a)}<br><small>${w.name} · ${w.groups[it.g]} · ${st}${r.ex?'':' · podobné'}</small></span></button>`}).join('')}</div>`;
+  if(!ne)h+=`<div class="row" style="justify-content:flex-start"><button class="play" onclick="addWant()">Přidat na seznam k přidání</button></div>`}
+ const wl=S.want||[];
+ h+=`<h3 class="ph" style="margin-top:22px">K přidání (${wl.length})</h3>`+(wl.length?`<div class="pth">${wl.map((x,i)=>`<div class="stg"><div class="jp">${esc(x)}</div><button class="ghost" onclick="delWant(${i})" aria-label="Odebrat">✕</button></div>`).join('')}</div><button class="ghost" onclick="copyWant()">Zkopírovat seznam</button>`:'<p class="sub">Prázdné. Co v lekcích chybí, si sem můžeš uložit, ať to příště nezapomeneš přidat.</p>');
+ $('#sr').innerHTML=h;fixRb()}
+function addWant(){const raw=$('#sq').value.trim();if(!raw)return;S.want=S.want||[];if(!S.want.includes(raw))S.want.push(raw);save();toast('Uloženo na seznam');sres()}
+function delWant(i){S.want.splice(i,1);save();sres()}
+function copyWant(){const t=(S.want||[]).join('\n');try{navigator.clipboard.writeText(t).then(()=>toast('Zkopírováno'))}catch(e){toast('Kopírování nejde, označ text ručně')}}
+{const b=document.createElement('button');b.className='pill';b.id='sbtn';b.title='Vyhledat';b.textContent='🔍';b.onclick=srch;$('header').insertBefore(b,$('#fur'))}
+</script>
+<script>
+/* ===== v10: slovní zásoba + generované věty ===== */
+const VC2=[[4,"きもち","kimochi","pocit, nálada"],[4,"きおく","kioku","paměť, vzpomínka"],[4,"ひみつ","himitsu","tajemství"],[4,"やくそく","yakusoku","slib, domluva"],[4,"じけん","jiken","případ, incident"],[4,"じゆう","jiyuu","svoboda"],[4,"へいわ","heiwa","mír"],[4,"いえ","ie","dům"],[4,"うち","uchi","domov, náš dům"],
+[5,"きょうしつ","kyoushitsu","třída, učebna"],[5,"しけん","shiken","zkouška, test"],[5,"まえ","mae","před, dříve"],[5,"あと","ato","potom, později, zbývá"],[5,"そと","soto","venku"],[5,"つぎ","tsugi","další, příští"],[5,"さいご","saigo","poslední, konec"],
+[6,"わかる","wakaru","chápat, rozumět"],[6,"しる","shiru","vědět, poznat"],[6,"おもう","omou","myslet si"],[6,"きく","kiku","slyšet, poslouchat, ptát se"],[6,"かえる","kaeru","vrátit se domů"],[6,"はじまる","hajimaru","začít (něco začíná)"],[6,"おわる","owaru","skončit"],[6,"たすける","tasukeru","pomoct, zachránit"],[6,"まつ","matsu","čekat"],[6,"わすれる","wasureru","zapomenout"],
+[7,"つよい","tsuyoi","silný"],[7,"よわい","yowai","slabý"],[7,"あぶない","abunai","nebezpečný"],[7,"おもしろい","omoshiroi","zajímavý, zábavný"],[7,"むずかしい","muzukashii","těžký, obtížný"],[7,"やさしい","yasashii","snadný, laskavý"],[7,"きれい","kirei","hezký, čistý"],[7,"たいへん","taihen","náročný, vážný, hrozně"],[7,"たくさん","takusan","hodně, spousta"],[7,"すこし","sukoshi","trochu, málo"],[7,"ぜんぜん","zenzen","vůbec (se záporem)"]];
+W.vocab.items.push(...mkI('v',VC2));W.vocab.groups.push("Pocity a abstrakta","Škola, čas a orientace","Slovesa v ději","Přídavná jména a příslovce");
+/* generátor vět: pokaždé jiná věta */
+const rp=a=>a[rnd(a.length)],cap=s=>s[0].toUpperCase()+s.slice(1),PRT=new Set(['は','で','を']);
+const GV=[["たべ",["たべる","たべない","たべた","たべなかった"],["jím","nejím","jedl jsem","nejedl jsem"],["jí","nejí","jedl","nejedl"]],
+["のみ",["のむ","のまない","のんだ","のまなかった"],["piju","nepiju","pil jsem","nepil jsem"],["pije","nepije","pil","nepil"]],
+["み",["みる","みない","みた","みなかった"],["dívám se na","nedívám se na","díval jsem se na","nedíval jsem se na"],["dívá se na","nedívá se na","díval se na","nedíval se na"]],
+["よみ",["よむ","よまない","よんだ","よまなかった"],["čtu","nečtu","četl jsem","nečetl jsem"],["čte","nečte","četl","nečetl"]],
+["かき",["かく","かかない","かいた","かかなかった"],["píšu","nepíšu","napsal jsem","nenapsal jsem"],["píše","nepíše","napsal","nenapsal"]],
+["かい",["かう","かわない","かった","かわなかった"],["kupuji","nekupuji","koupil jsem","nekoupil jsem"],["kupuje","nekupuje","koupil","nekoupil"]],
+["きき",["きく","きかない","きいた","きかなかった"],["poslouchám","neposlouchám","poslouchal jsem","neposlouchal jsem"],["poslouchá","neposlouchá","poslouchal","neposlouchal"]]];
+const GO=[["ラーメン","ramen",[0,5]],["すし","sushi",[0,5]],["パン","chléb",[0,5]],["りんご","jablko",[0,5]],["みず","vodu",[1,5]],["おちゃ","čaj",[1,5]],["コーヒー","kávu",[1,5]],["アニメ","anime",[2]],["テレビ","televizi",[2]],["ほん","knihu",[3,5]],["まんが","mangu",[3,5]],["てがみ","dopis",[3,4]],["おんがく","hudbu",[6]]];
+const GS=[["ともだち","Kamarád"],["せんせい","Učitel"],["あに","Starší bratr"]],GP=[["がっこう","ve škole"],["うち","doma"],["えき","na nádraží"],["こうえん","v parku"],["カフェ","v kavárně"]],GT=[["きのう","včera",1],["きょう","dnes",0],["あした","zítra",0],["まいにち","každý den",0]];
+const PS=["ます","ません","ました","ませんでした"],TN=['přítomný','přítomný záporný','minulý','minulý záporný'];
+const vf=(v,reg,i)=>reg==='pol'?v[0]+PS[i]:v[1][i];
+function genQ(it){const p=it.pat,o=rp(GO),vi=rp(o[2]),v=GV[vi];let reg='pol',S=null,PL=null,TM=null,tr=null;
+ if(p==='b2')S=rp(GS);if(p==='b3'){PL=rp(GP);if(Math.random()<.3)S=rp(GS)}if(p==='b4'){TM=rp(GT);if(Math.random()<.5)S=rp(GS)}
+ if(p==='b5'){reg='pln';if(Math.random()<.5)PL=rp(GP);if(Math.random()<.5)TM=rp(GT)}
+ if(p==='b7'){TM=rp(GT);S=rp(GS);PL=rp(GP);reg=Math.random()<.5?'pol':'pln'}
+ if(p==='b6'){if(Math.random()<.5)S=rp(GS);if(Math.random()<.5)PL=rp(GP);tr=rp([['záporně',1,'pol'],['v minulém čase',2,'pol'],['záporně v minulém čase',3,'pol'],['neformálně (kamarádská řeč)',0,'pln']])}
+ const neg=p==='b1'?false:p==='b6'?false:Math.random()<(p==='b2'?.2:.35);
+ let idx=tr?tr[1]:(TM?(TM[2]?2:0):0)+(neg?1:0);if(tr)reg=tr[2];
+ const mk=(r,i)=>{const vb=vf(v,r,i),t=[];if(TM)t.push(TM[0]);if(S)t.push(S[0],'は');if(PL)t.push(PL[0],'で');t.push(o[0],'を',vb);
+  const cv=S?v[3][i]:v[2][i];return{t,vb,cz:cap(`${S?S[1]+' ':''}${cv} ${o[1]}${PL?' '+PL[1]:''}${TM?' '+TM[1]:''}.`)}};
+ const a=mk(reg,idx),base=tr?mk('pol',0):null;
+ const ph=[];if(TM)ph.push(TM[0]);if(S)ph.push(S[0]+'|は');if(PL)ph.push(PL[0]+'|で');ph.push(o[0]+'|を');
+ const wrongV=rp([...v[1].map(x=>x),...PS.map(s=>v[0]+s)].filter(x=>x!==a.vb)),o2=rp(GO.filter(x=>x[0]!==o[0]));
+ const toks=[...a.t.slice(0,-1),a.vb,rp(['に','へ','と','の']),wrongV,o2[0]];
+ it.t=a.t;
+ return{it,kd:'build',gen:1,prompt:tr?'Přetvoř větu: '+tr[0]:'Slož větu japonsky (některé dílky jsou navíc)',big:tr?`${base.t.join(' ')} (${base.cz})`:a.cz,tiles:shuf(toks).map((s,k)=>({s,k,u:0})),ans:a.t.join(''),canon:a.t,verb:a.vb,ph,cz:a.cz,
+  why:`Tvar slovesa: ${reg==='pol'?'zdvořilý (〜ます)':'neformální'}, ${TN[idx]}.${TM?' Příslovce '+TM[0]+' určuje čas.':''}`}}
+function gv(q,pick){const t=pick.map(x=>x.s);if(!t.length||t[t.length-1]!==q.verb)return false;const ph=[];
+ for(const s of t.slice(0,-1)){if(PRT.has(s)){if(!ph.length)return false;const l=ph.pop();if(l.includes('|'))return false;ph.push(l+'|'+s)}else ph.push(s)}
+ return ph.slice().sort().join(',')===q.ph.slice().sort().join(',')}
+const GI=[[0,'b1','Jednoduchá věta','předmět + sloveso'],[0,'b2','Věta s podmětem','kdo + co + sloveso'],[1,'b3','Věta s místem','kde se to děje (で)'],[1,'b4','Věta s časem','příslovce určí tvar slovesa'],[1,'b5','Neformální věta','kamarádská řeč'],[2,'b6','Přeměna věty','změň zápor, čas nebo styl'],[2,'b7','Dlouhá věta','čas + kdo + kde + co']];
+{const old={...W};old.gen={name:"Tvorba vět",ic:"作",desc:"Každá věta je nová: slova, podměty, místa a časy se pokaždé mění. Přemýšlej o tvaru slovesa a slož větu z dílků. Některé dílky jsou navíc.",tag:"nikdy stejná",wide:1,sent:1,gen:1,items:GI.map(x=>({id:'pg'+x[1],q:x[2],a:x[3],r:x[1],pat:x[1],t:[],g:x[0]})),groups:["Základ","Rozšíření","Přeměny a mix"]};
+ Object.keys(W).forEach(k=>delete W[k]);['hira','kata','spec','vocab','words','anime','gram','sent','gen','talk','slang','spoken','mood','level','dlg','tempo','scene','kanji'].forEach(k=>W[k]=old[k]);sels.gen=new Set([0])}
+ORD.splice(ORD.indexOf('sent')+1,0,'gen');
+const _mk9=mkQ;mkQ=function(it){return G.w.gen?genQ(it):_mk9(it)};
+const _in9=info;info=function(it){if(G.w.gen){const q=G.q;return`<span class="jp" style="font-size:1.4rem">${q.canon.join(' ')}</span><br>${q.cz}<br><small>${q.why} Pořadí frází je volné, sloveso je na konci a částice patří hned za slovo.</small>`}return _in9(it)};
+const _sub9=submit;submit=function(v){if(G&&!G.done&&G.q&&G.q.gen){const j=G.pick.map(x=>x.s).join('');G.q.ans=gv(G.q,G.pick)?j:'\u0000'+G.q.canon.join('')}return _sub9(v)};
+home();
+</script>
 </body>
 </html>
