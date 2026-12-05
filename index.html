@@ -847,7 +847,7 @@ function srch(){G=null;curW=null;if(window.speechSynthesis)speechSynthesis.cance
  <input class="ti" id="sq" style="max-width:520px;margin-bottom:14px;text-align:left" placeholder="např. 水, mizu, voda, ねこ…" oninput="sres()" autocomplete="off" aria-label="Hledat"><div id="sr"></div>`;$('#sq').focus();sres()}
 function sres(){const raw=$('#sq').value.trim(),q=nz(raw);let h='';
  if(q){const res=[];
-  Object.keys(W).forEach(k=>W[k].items.forEach(it=>{const f=[it.q.replace(/\[[^\]]*\]/g,''),it.q.replace(/[\u4e00-\u9fff々]+\[([^\]]+)\]/g,'$1'),it.r,it.a,it.cz,it.sc,it.ex,it.t&&it.t.join('')].filter(Boolean).map(nz);
+  Object.keys(W).filter(k=>k!=='pic').forEach(k=>W[k].items.forEach(it=>{const f=[it.q.replace(/\[[^\]]*\]/g,''),it.q.replace(/[\u4e00-\u9fff々]+\[([^\]]+)\]/g,'$1'),it.r,it.a,it.cz,it.sc,it.ex,it.t&&it.t.join('')].filter(Boolean).map(nz);
    const ex=f.some(x=>x===q),pa=!ex&&q.length>1&&f.some(x=>x.includes(q));if(ex||pa)res.push({k,it,ex})}));
   res.sort((a,b)=>b.ex-a.ex);const ne=res.filter(r=>r.ex).length;
   h+=ne?`<h3 class="ph">✓ Už je v lekcích</h3>`:`<h3 class="ph">Zatím v žádné lekci není: „${esc(raw)}“</h3>${res.length?'<p class="sub" style="margin:0 0 8px">Přesná shoda nenalezena, ale tohle je podobné:</p>':''}`;
@@ -947,9 +947,9 @@ function align(raw,U){const s=raw.toLowerCase().replace(/[^a-z]/g,'');let p=0;co
  return{R,left:s.slice(p)}}
 let T=null;
 function trnStart(mode,pool){T={mode,pool,n:0,total:8,perf:0,uok:0,utot:0,xp:0,bad:{},cs:0,last:null,done:false};trnNext()}
-function trnNext(){if(!T)return;if(T.n>=T.total)return trnEnd();let p=T.pool;if(p.length>1)p=p.filter(i=>i!==T.last);
+function trnNext(){if(!T)return;if(T.n>=T.total)return trnEnd();let p=T.mode==='ded'?T.pool.filter(dedOK):T.pool;if(!p.length){toast('Teď nemáš slovo, kde by chybělo jen pár znaků. Nejdřív se uč znaky.');return openW('trans')}if(p.length>1)p=p.filter(i=>i!==T.last);
  const wt=p.map(i=>6-(S.m[i.id]||0));let r=Math.random()*wt.reduce((a,b)=>a+b,0),it=p[0];for(let i=0;i<p.length;i++){r-=wt[i];if(r<=0){it=p[i];break}}
- T.last=T.it=it;T.n++;T.done=false;T.k=T.mode==='mix'?rp(['celek','znaky']):T.mode;T.U=it.tk.flatMap(unitsOf);T.pick=[];
+ T.last=T.it=it;T.n++;T.done=false;T.k=T.mode==='mix'?rp(['celek','znaky']):T.mode==='poslech'?'rev':T.mode==='ded'?'celek':T.mode;T.listen=T.mode==='poslech';T.ded=T.mode==='ded';T.U=it.tk.flatMap(unitsOf);T.pick=[];
  if(T.k==='rev'){const E=[...it.tk.join('')],ex=[...new Set(E)],kW=E.some(c=>c>='\u30a0'&&c!=='ー'),hW=E.some(c=>c<'\u30a0'),
   part=ex.flatMap(c=>{const s=CF.find(x=>x[0].includes(c));return s?[...s[0]]:[]}),pl=[...W.hira.items,...W.kata.items].map(i=>i.q).filter(q=>q.length===1&&(q>='\u30a0'?kW:hW));
   const dis=[...new Set([...shuf(part),...shuf(pl)])].filter(x=>!ex.includes(x)&&(x>='\u30a0'?kW:hW)).slice(0,4);T.E=E;T.tiles=shuf([...E,...dis]).map((s,k)=>({s,k,u:0}))}
@@ -996,7 +996,7 @@ function trnEnd(){const today=new Date().toDateString();if(S.last!==today){S.str
 const _st11=start;start=function(k,mode,focus){if(k!=='trans')return _st11(k,mode,focus);const w=W.trans;let pool;
  if(['weak','review','known'].includes(mode)){REVQ=mode==='weak'?0:mode==='review'?1:2;pool=w.items.filter(weak);REVQ=0;if(!pool.length)return toast('Tady zatím nic takového není.')}
  else{pool=w.items.filter(i=>sels.trans.has(i.g));if(!pool.length)return toast('Vyber aspoň jednu skupinu')}
- trnStart(['celek','znaky','mix','rev'].includes(mode)?mode:'mix',pool)};
+ trnStart(['celek','znaky','mix','rev','poslech','ded'].includes(mode)?mode:'mix',pool)};
 const _ow11=openW;openW=function(k){T=null;_ow11(k);if(k==='trans')$('.tools').innerHTML=`<button class="play" onclick="start('trans','mix')">🎲 Mix</button><button class="ghost" onclick="start('trans','znaky')">🔤 Po znacích</button><button class="ghost" onclick="start('trans','celek')">✍️ Celek</button><button class="ghost" onclick="start('trans','rev')">↩ Latinka → kana</button><button class="ghost" onclick="start('trans','weak')">🛠 Chyby (${weakN('trans')})</button><button class="ghost" onclick="start('trans','review')">🔁 Opakování (${dueN('trans')})</button><button class="ghost" onclick="selAll('trans',1)">Vybrat vše</button><button class="ghost" onclick="selAll('trans',0)">Zrušit výběr</button>`};
 const _h11=home;home=function(){T=null;_h11()};
 document.addEventListener('keydown',e=>{if(T&&T.done&&e.key==='Enter'&&document.activeElement.id!=='tnx')trnNext()});
@@ -1022,13 +1022,13 @@ home();
 ORD.splice(ORD.indexOf('kata')+1,0,'deriv');
 const _mk12=mkQ;mkQ=function(it){const q=_mk12(it);if(G.w.deriv){const g4=it.g===4;q.prompt=q.kd==='type'?'Napiš čtení výsledného znaku (romaji)':q.kd==='rev'?'Z čeho znak vznikl?':g4?'Jak se tenhle znak píše v katakaně?':'Jaký znak vznikne?'}return q};
 const _in12=info;info=function(it){if(G.w.deriv)return`<span class="jp" style="font-size:1.4rem">${it.q} = ${it.a}</span> (<b>${it.r}</b>)<br><small>${it.ex}</small>`;return _in12(it)};
-const _ow12=openW;openW=function(k){_ow12(k);if(k==='deriv')[...document.querySelectorAll('.tools button')].filter(b=>/Time|Poslech|Rychlý/.test(b.textContent)).forEach(b=>b.remove())};
+const _ow12=openW;openW=function(k){_ow12(k);if(k==='deriv')[...document.querySelectorAll('.tools button')].filter(b=>/Time|Rychlý/.test(b.textContent)).forEach(b=>b.remove())};
 /* doporučení: odvozeniny, které jdou z toho, co už umíš */
 function dvK(){let best=null;[0,1,2,3].forEach(g=>{const n=W.deriv.items.filter(i=>i.g===g&&(S.m[i.bk]||0)>=3&&(S.m[i.tg]||0)<3).length;if(n>=3&&(!best||n>best.n))best={g,n}});return best}
 let HINT=0,HNEXT=0;
 const _ls12=lessons;lessons=function(){let L=_ls12();const b=dvK();
  if(b)L.push({p:66,t:`Odvozené znaky: ${W.deriv.groups[b.g]}`,d:`Proč: základní znaky u ${b.n} odvozenin už umíš, odvozeniny ještě ne. Stačí změnit tvar nebo přidat čárku.`,f:`sels['deriv']=new Set([${b.g}]);start('deriv')`});
- L.sort((a,c)=>c.p-a.p);L=L.slice(0,5);L.forEach(l=>{if(/^(Teď|Doučit|Odvozené|Kanji)/.test(l.t))l.f=`recAsk('${btoa(l.f)}')`});return L};
+ L.sort((a,c)=>c.p-a.p);L=L.slice(0,5);L.forEach(l=>{if(/^((Teď|Doučit): (Hiragana|Katakana|Odvozené|Specifika|Kanji)|Odvozené|Kanji)/.test(l.t))l.f=`recAsk('${btoa(l.f)}')`});return L};
 function recAsk(b){const c=atob(b),o=document.createElement('div');o.className='ov';
  o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><h3 class="jp">Chceš nápovědu k novým znakům?</h3><p style="margin:8px 0 14px;line-height:1.45">U znaků, které jsi ještě nezkoušel, ti při první otázce ukážu, jak si je zapamatovat nebo od čeho je odvodit. Potom se učíš bez nápověd.</p><div class="row"><button class="play" id="o1">S nápovědou</button><button class="ghost" style="color:var(--sumi);background:#00000014" id="o2">Bez nápovědy</button></div></div>`;
  document.body.appendChild(o);const go=h=>{o.remove();HNEXT=h;Function(c)()};$('#o1').onclick=()=>go(1);$('#o2').onclick=()=>go(0);o.onclick=e=>{if(e.target===o)o.remove()};$('#o1').focus()}
@@ -1040,6 +1040,205 @@ function hintHTML(it){const w=G.w;let t='',gl=it.q;
  else return '';
  return t?`<div class="mc" style="margin-bottom:12px;text-align:left"><span class="vz"><span class="c jp">${gl}</span><em>${EM[gl]||''}</em></span><span><b>🆕 Nový znak: nápověda jen poprvé</b><br>${t}</span></div>`:''}
 const _dq12=drawQ;drawQ=function(){_dq12();if(!HINT||!G||G.mode==='time'||G.mode==='read')return;const it=G.q.it;if(S.t[it.id]||(S.m[it.id]||0)>0)return;const h=hintHTML(it);if(h)$('.qcard').insertAdjacentHTML('afterbegin',h)};
+home();
+</script>
+<style>.opt.em{font-size:2.6rem;padding:10px}.lat{font-weight:700;margin:0 1px}</style>
+<script>
+/* ===== v13: poslech, domýšlení, vysvětlení gramatiky, rozumění obrázkem ===== */
+const YW=[["きょう","kyou","dnes"],["おちゃ","ocha","čaj"],["しゃしん","shashin","fotka"],["りょこう","ryokou","cesta"],["びょういん","byouin","nemocnice"],["ぎゅうにゅう","gyuunyuu","mléko"],["じゅう","juu","deset"],["ひゃく","hyaku","sto"],["ちょうちょ","chouchou","motýl"],["シャワー","shawaa","sprcha"],["ジュース","juusu","džus"],["チョコ","choko","čokoláda"]];
+{const ids=new Set(W.trans.items.map(i=>i.id)),add=(q,a,g)=>{if(!ids.has('tr'+q)){ids.add('tr'+q);W.trans.items.push({id:'tr'+q,q,a,tk:[q],g,r:romOf([q])})}};
+ YW.forEach(x=>add(x[0],x[2],4));SPC.filter(x=>x[0]<2).forEach(x=>add(x[1],x[3],5));W.trans.groups.push("Spojené slabiky (yoon)","Malé っ a ー");
+ const old={...W};Object.keys(W).forEach(k=>delete W[k]);['hira','kata','spec','deriv','trans','vocab','words','anime','gram','sent','gen','talk','slang','spoken','mood','level','dlg','tempo','scene','kanji'].forEach(k=>W[k]=old[k])}
+ORD.splice(ORD.indexOf('spec'),1);ORD.splice(ORD.indexOf('kata')+1,0,'spec');
+/* přepis: poslech a domýšlení neznámých znaků */
+const unk=u=>u.id&&IDS.has(u.id)&&(S.m[u.id]||0)<3;
+function dedOK(it){const n=it.tk.flatMap(unitsOf).filter(unk).length;return n>=1&&n<=2}
+const _td13=trnDraw;trnDraw=function(){_td13();
+ if(T.listen){const w=esc(T.it.tk.join(''));$('.qcard .pr').textContent='Poslouchej a poskládej slovo z kany. Některé znaky jsou navíc.';
+  $('.qbig').innerHTML=`<button class="ghost" style="color:var(--sumi);background:#00000014" onclick="speak('${w}')">🔊 Přehrát</button> <button class="ghost" style="color:var(--sumi);background:#00000014" onclick="RATE=.55;speak('${w}');RATE=.8">🐢 Pomalu</button>`;speak(T.it.tk.join(''))}
+ if(T.ded){const m=T.it.tk.map(t=>unitsOf(t).map(u=>unk(u)?`<b class="jp" style="color:var(--hanko)">${u.c}</b>`:`<span class="lat">${u.o[0]}</span>`).join('')).join(' ');
+  $('.qcard .pr').textContent='Znáš jen část znaků. Latinkou jsou ty, které umíš, kanou ty nové. Z významu odvoď celé slovo a napiš ho latinkou.';
+  $('.qbig').outerHTML=`<div class="qbig sm" style="margin-bottom:6px">${m}</div><div class="pr" style="margin-bottom:14px">Význam: <b>${T.it.a}</b></div>`}};
+const _tc13=trnCheck;trnCheck=function(){if(!T||T.done)return;const us=T.ded?T.U.filter(unk):[];_tc13();if(!T.done||!us.length)return;const seen=new Set();
+ const h=us.filter(u=>!seen.has(u.c)&&seen.add(u.c)).map(u=>`<div class="mc" style="margin-top:8px"><span class="vz"><span class="c jp">${u.c}</span><em>${EM[u.c]||''}</em></span><span><b>🆕 ${u.c} = ${u.o[0]}</b><br>${mtext(u.c)||''}</span></div>`).join('');
+ const r=$('#fb .row');if(r)r.insertAdjacentHTML('beforebegin','<h3 class="ph">Nové znaky z tohoto slova</h3>'+h)};
+/* odvozené znaky: poslech */
+const _mk13=mkQ;mkQ=function(it){if(G.w.deriv&&G.mode==='listen'){const d=ds(it);return{it,kd:'listen',ropt:1,prompt:'Poslouchej a vyber správný znak',big:'🔊',opts:shuf([it.a,...d.map(x=>x.a)]),ans:it.a}}return _mk13(it)};
+/* vysvětlení před cvičením */
+S.intro=S.intro||{};
+const INTRO={gram:{t:'Částice a stavba věty',p:['Sloveso stojí na konci věty: <span class="jp">ラーメンを たべる</span> = „jím ramen“.','Částice stojí hned za slovem a říká, jakou roli slovo má: <b>は</b> téma (o čem mluvím), <b>が</b> podmět, <b>を</b> předmět (co), <b>に / へ</b> kam, <b>で</b> kde se děje, <b>と</b> s, <b>の</b> přivlastnění, <b>か</b> otázka.','Čtení: は se jako částice čte „wa“, を „o“, へ „e“.','V cvičení doplňuješ chybějící část. Ptej se, jakou roli to slovo ve větě hraje.']},
+ sent:{t:'Skládání vět',p:['Sloveso je vždy poslední.','Pořadí ostatních frází je volné, protože částice říkají, co je co. Zdvořilá řeč používá 〜ます / です, kamarádská holé tvary (たべる, だ).','Dílky skládej po frázích: slovo a jeho částice patří k sobě.']},
+ gen:{t:'Tvorba vět',p:['Čas a styl se pozná podle slovesa: たべる (jím), たべない (nejím), たべた (jedl jsem), たべなかった (nejedl jsem). Zdvořile: 〜ます, 〜ません, 〜ました, 〜ませんでした.','Příslovce času (きのう = včera) určí čas celé věty. Zkontroluj, jestli sedí tvar slovesa.','Mezi dílky jsou falešné: špatná částice, špatný tvar slovesa nebo cizí slovo.']},
+ level:{t:'Úrovně mluvy',p:['Japonština mění tvar slov podle toho, kdo mluví s kým.','Zdvořile (です / ます) mluvíš s cizími lidmi, učitelem a kolegy. Kamarádsky (holé tvary) s kamarády a rodinou.','Drsně (おまえ, 〜ぞ) zní hádka nebo kluci mezi sebou. Uctivě (めしあがる) se mluví se zákazníkem a nadřízeným.','Konce vět a oslovení prozradí vztah mezi postavami.']},
+ spoken:{t:'Mluvené tvary',p:['V rychlé řeči se tvary zkracují: わからない → わかんない, している → してる, てしまった → ちゃった.','Zkrácené tvary jsou neformální. Mezi kamarády zní přirozeně, před učitelem ne.','Často se vynechávají i částice: <span class="jp">これ、すき</span> místo これは すき.']}};
+function showIntro(k,cb){const I=INTRO[k];$('#app').innerHTML=`<button class="back" onclick="openW('${k}')">← Zpět</button><div class="qcard" style="text-align:left"><h2 class="jp">${I.t}</h2><p class="sub" style="color:#5b5a6e;margin:4px 0">Než začneš: stručné vysvětlení.</p><ul style="margin:10px 0 16px 20px;line-height:1.6">${I.p.map(x=>`<li>${x}</li>`).join('')}</ul><div class="row" style="justify-content:flex-start"><button class="play" id="ii">${cb?'Rozumím, jdeme na to':'Zpět na lekci'}</button></div></div>`;
+ $('#ii').onclick=()=>{S.intro[k]=1;save();cb?cb():openW(k)}}
+/* rozumění obrázkem */
+const EM2={};
+`みず 💧 おちゃ 🍵 コーヒー ☕ ラーメン 🍜 すし 🍣 パン 🍞 りんご 🍎 ねこ 🐱 アニメ 📺 ともだち 🤝 せんせい 👩‍🏫 すごい 🤩 かわいい 🥰 ばか 🤪 やった 🙌 まって ✋ だめ 🙅 うそ 🤥 すき 💕 だいじょうぶ 👌 たすけて 🆘 なに ❓ たべる 🍽️ みる 👀 いく 🚶
+いち 1️⃣ に 2️⃣ さん 3️⃣ よん 4️⃣ ご 5️⃣ ろく 6️⃣ なな 7️⃣ はち 8️⃣ きゅう 9️⃣ じゅう 🔟 いま ⏰ きょう 📅 おおきい 🐘 ちいさい 🐭 いい 👍 わるい 👎 のむ 🥤 あつい 🔥 さむい 🥶 たかい 🗼 やすい 🏷️ あたらしい 🆕 ふるい 🕰️ はやい 🐇 おそい 🐢
+いえ 🏠 うち 🏡 きもち 😊 きおく 🧠 ひみつ 🤫 やくそく 🤙 じけん 🕵️ じゆう 🕊️ へいわ ☮️ きょうしつ 🪑 しけん ✍️ そと 🌳 さいご 🏁 つぎ ⏭️ まえ ⏮️ わかる 💡 しる 📘 おもう 💭 きく 👂 かえる 🔙 はじまる ▶️ おわる ⏹️ たすける 🛟 まつ ⏳ わすれる 🫥 つよい 💪 よわい 🤕 あぶない ⚠️ おもしろい 😆 むずかしい 🧩 やさしい 🤗 きれい ✨ たいへん 😰 たくさん 🧺 すこし 🤏 ぜんぜん 🚫
+まさか 😱 やっぱり 😏 さすが 👏 なるほど 🤔 もちろん 👍 ざんねん 😞 うれしい 😊 かなしい 😢 こわい 😨 ひどい 😭 むり 🙅‍♂️ なかま 🤝 てき 👹 みんな 👥 ひとり 🧍 いっしょ 👫 せんぱい 🎓 こうはい 🐣 あほ 🤡 にげる 🏃 まもる 🛡️ たたかう ⚔️ かつ 🏆 まける 🏳️ さがす 🔍 みつける 💎 あきらめる 🤷 じゅぎょう 🧑‍🏫 しゅくだい 📚 テスト 📝 ねむい 😴 つかれた 😮‍💨 こうげき 💥 ぼうぎょ 🧱 ひっさつ 🌠 ちから 🦾
+あらあら 😌 やれやれ 🙄 へえ 😲 おい 📣 こら 😠 しまった 😖 よし 🔥 かっこいい 😎 うざい 😒 うるさい 🔊 きもい 🤢 へんたい 🥴 ツンデレ 😤 おにいちゃん 👦 おねえちゃん 👧 まかせろ 🫡 いくぞ 🚀 とまれ 🛑 にげろ 🏃‍♂️ ふざけるな 😡 ゆるさない 💢 おわりだ 🔚 いただきます 🙏 ごちそうさま 😋 ただいま 🚪 おかえり 🫂 いってきます 🎒 いってらっしゃい 👋 おつかれさま 🍻 がんばって 📣 しょうがない 🤷‍♂️
+ケーキ 🍰 スーパー 🛒 ゲーム 🎮 おばあさん 👵 おじいさん 👴 ホテル 🏨 テレビ 📺 アイス 🍦 ビール 🍺 ピアノ 🎹 ギター 🎸 バス 🚌 タクシー 🚕 パソコン 💻 アイドル 🎤 ヒーロー 🦸 きっぷ 🎫 ざっし 📰 がっこう 🏫 まっくら 🌑`.split(/\s+/).forEach((x,i,a)=>{if(i%2===0)EM2[x]=a[i+1]});
+const emo=it=>{const k=it.q.replace(/\[[^\]]*\]/g,'');return(window.PK||{})[k]||''},imgN=k=>W[k].items.filter(i=>emo(i)).length;
+let IMGM=0,IMGSEL=null;
+function due(i){const m=S.m[i.id]||0;if(REVQ===3)return!!emo(i)&&IMGSEL.has(i.g);if(REVQ===2)return m>=3;return m>0&&(!S.t||!S.t[i.id]||Date.now()-S.t[i.id]>IV[m])}
+const _st13=start;start=function(k,m,f){
+ if(INTRO[k]&&!S.intro[k])return showIntro(k,()=>start(k,m,f));
+ if(m==='img'){REVQ=3;IMGSEL=sels[k];const n=W[k].items.filter(weak).length;if(n<4){REVQ=0;return toast('Ve vybraných skupinách je málo slov s obrázkem. Vyber víc skupin.')}
+  IMGM=1;try{_st13(k,'weak',f)}finally{REVQ=0;IMGM=0}if(G)G.mode='img';return}
+ _st13(k,m,f)};
+const _mk14=mkQ;mkQ=function(it){if(!(G.mode==='img'||IMGM)||!emo(it))return _mk14(it);
+ const seen=new Set([emo(it)]),d=[];for(const x of shuf(G.w.items.filter(x=>x!==it&&emo(x)))){const e=emo(x);if(!seen.has(e)){seen.add(e);d.push(x)}if(d.length===3)break}
+ if(d.length<3)return _mk14(it);
+ return Math.random()<.5?{it,kd:'rev',ropt:1,img:1,opts:shuf([it,...d].map(x=>x.q)),ans:it.q,prompt:'Který výraz sedí k obrázku?',big:emo(it)}:{it,kd:'fwd',img:1,opts:shuf([it,...d].map(emo)),ans:emo(it),prompt:'Který obrázek sedí ke slovu?',big:it.q}};
+const _dq14=drawQ;drawQ=function(){_dq14();if(G&&G.q&&G.q.img&&G.q.kd==='fwd')document.querySelectorAll('.opt').forEach(b=>b.classList.add('em'))};
+const _ow13=openW;openW=function(k){_ow13(k);const w=W[k],t=$('.tools');
+ if(k==='trans')t.insertAdjacentHTML('beforeend',`<button class="ghost" onclick="start('trans','poslech')">🔊 Poslech → kana</button><button class="ghost" onclick="start('trans','ded')">🧩 Domysli neznámé znaky</button>`);
+ if(INTRO[k])t.insertAdjacentHTML('beforeend',`<button class="ghost" onclick="showIntro('${k}')">ℹ️ Vysvětlení</button>`);
+ if(!w.kana&&!w.sent&&!w.gram&&!w.talk&&!w.deriv&&!w.trans&&imgN(k)>=8)t.insertAdjacentHTML('beforeend',`<button class="ghost" onclick="start('${k}','img')">🖼 Rozumění obrázkem</button>`)};
+const _ls13=lessons;lessons=function(){const L=_ls13();let b=null;
+ ['vocab','anime','words','spec','kanji'].forEach(k=>{const kn=W[k].items.filter(i=>emo(i)&&(S.m[i.id]||0)>=3).length;if(kn>=6&&imgN(k)>=8&&(!b||kn>b.n))b={k,n:kn}});
+ if(b)L.push({p:40,t:'Rozumění bez překladu: '+W[b.k].name,d:`Proč: znáš ${b.n} slov s obrázkem. Zkus je spojit s obrazem přímo, bez češtiny.`,f:`sels['${b.k}']=new Set([${W[b.k].groups.map((_,i)=>i)}]);start('${b.k}','img')`});
+ return L.sort((a,c)=>c.p-a.p).slice(0,5)};
+home();
+</script>
+<style>.opt svg{width:72px;height:72px;display:block;margin:0 auto}.qbig svg{width:130px;height:130px}</style>
+<script>
+/* ===== v14: SVG obrázky pro rozumění ===== */
+const PIC=(()=>{const st='stroke="#1b1b2a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"',cB='#4aa3e0',cR='#d6372f',cY='#e8b64a',cG='#6fbf8e',cN='#a8743a',cP='#f6a6c1',cK='#1b1b2a';
+ const cup=c=>`<path d="M8 18h24v10a10 10 0 0 1-10 10h-4A10 10 0 0 1 8 28z" fill="#fff" ${st}/><path d="M32 21h4a4 4 0 0 1 0 9h-4" fill="none" ${st}/><path d="M9 20h22v5H9z" fill="${c}"/><path d="M16 13c-2-3 2-4 0-8M24 13c-2-3 2-4 0-8" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`;
+ const face=m=>`<circle cx="24" cy="24" r="19" fill="${cY}" ${st}/>${m}`,eyes=`<circle cx="17" cy="20" r="2.6" fill="${cK}"/><circle cx="31" cy="20" r="2.6" fill="${cK}"/>`;
+ const num=n=>`<circle cx="24" cy="24" r="19" fill="#e9d9b5" ${st}/><text x="24" y="${n>9?30:32}" font-size="${n>9?19:26}" font-weight="700" text-anchor="middle" fill="${cK}" font-family="sans-serif">${n}</text>`;
+ const P={
+ water:`<path d="M24 5C17 16 11 23 11 30a13 13 0 0 0 26 0c0-7-6-14-13-25z" fill="${cB}" ${st}/><path d="M18 32a6 6 0 0 0 5 5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`,
+ tea:cup(cG),coffee:cup(cN),
+ ramen:`<path d="M6 22h36a18 18 0 0 1-36 0z" fill="${cR}" ${st}/><path d="M12 22c2-5 5 0 8-5s5 5 8 0 5 5 8 0" fill="none" stroke="${cY}" stroke-width="3" stroke-linecap="round"/><path d="M30 6l8 14M35 5l6 15" stroke="${cN}" stroke-width="2.2" stroke-linecap="round"/>`,
+ sushi:`<ellipse cx="24" cy="30" rx="16" ry="9" fill="#fff" ${st}/><path d="M9 28c4-9 26-9 30 0-8 4-22 4-30 0z" fill="${cR}" ${st}/>`,
+ bread:`<path d="M8 28c-3-9 5-15 16-15s19 6 16 15v8H8z" fill="${cN}" ${st}/><path d="M17 20l4 6M25 19l4 7M33 21l3 5" stroke="#f1d9a8" stroke-width="2.5" stroke-linecap="round"/>`,
+ apple:`<path d="M24 15c-8-5-16 1-14 12 1 8 8 15 14 11 6 4 13-3 14-11 2-11-6-17-14-12z" fill="${cR}" ${st}/><path d="M24 15c0-5 2-8 5-9" fill="none" ${st}/><path d="M26 10c4-3 8-1 8-1s-1 5-6 5z" fill="${cG}" ${st}/>`,
+ cat:`<path d="M9 8l7 7h16l7-7v18c0 8-7 14-15 14S9 34 9 26z" fill="#e0a85a" ${st}/><circle cx="18" cy="26" r="2.3" fill="${cK}"/><circle cx="30" cy="26" r="2.3" fill="${cK}"/><path d="M22 31l2 2 2-2M5 30l9 2M43 30l-9 2" fill="none" ${st}/>`,
+ house:`<rect x="9" y="22" width="30" height="18" fill="${cY}" ${st}/><path d="M5 24L24 8l19 16z" fill="${cR}" ${st}/><rect x="20" y="29" width="8" height="11" fill="${cN}" ${st}/>`,
+ school:`<rect x="7" y="18" width="34" height="22" fill="#e9d9b5" ${st}/><path d="M24 6l-17 12h34z" fill="${cR}" ${st}/><path d="M24 6V2l6 2-6 2" fill="${cR}" ${st}/><rect x="20" y="28" width="8" height="12" fill="${cN}" ${st}/><circle cx="24" cy="21" r="3" fill="#fff" ${st}/><path d="M12 25h5M31 25h5M12 33h5M31 33h5" stroke="${cB}" stroke-width="3"/>`,
+ book:`<path d="M24 12c-4-3-11-3-16-1v26c5-2 12-2 16 1 4-3 11-3 16-1V11c-5-2-12-2-16 1z" fill="#fff" ${st}/><path d="M24 12v26" fill="none" ${st}/><path d="M12 18h8M12 24h8M28 18h8M28 24h8" stroke="${cB}" stroke-width="2" stroke-linecap="round"/>`,
+ tv:`<rect x="5" y="12" width="38" height="26" rx="4" fill="#cfd6ea" ${st}/><rect x="9" y="16" width="30" height="18" rx="2" fill="${cB}"/><path d="M17 12l-5-7M31 12l5-7" fill="none" ${st}/><path d="M20 21l9 4-9 4z" fill="#fff"/>`,
+ game:`<path d="M10 16h28c5 0 8 8 7 16-1 5-6 5-9 1l-3-4H15l-3 4c-3 4-8 4-9-1-1-8 2-16 7-16z" fill="#7a7fb5" ${st}/><path d="M13 22v6M10 25h6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="33" cy="22" r="2.2" fill="${cR}"/><circle cx="37" cy="27" r="2.2" fill="${cY}"/>`,
+ cake:`<path d="M6 38V26l36-6v18z" fill="#fde3ea" ${st}/><path d="M6 26l36-6" fill="none" stroke="${cP}" stroke-width="5"/><path d="M6 38h36" fill="none" ${st}/><circle cx="30" cy="16" r="4" fill="${cR}" ${st}/>`,
+ beer:`<rect x="10" y="14" width="22" height="26" rx="3" fill="${cY}" ${st}/><path d="M32 20h5a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-5" fill="none" ${st}/><path d="M9 14c0-6 7-7 8-3 2-4 8-3 8 1 3-2 8 0 7 5z" fill="#fff" ${st}/>`,
+ ice:`<path d="M14 24h20L24 44z" fill="#e0a85a" ${st}/><circle cx="24" cy="16" r="10" fill="${cP}" ${st}/><circle cx="17" cy="22" r="6" fill="#bfe6da" ${st}/>`,
+ piano:`<rect x="5" y="12" width="38" height="24" rx="3" fill="#fff" ${st}/><path d="M13 12v24M21 12v24M29 12v24M37 12v24" fill="none" ${st}/><path d="M11 12h4v13h-4zM19 12h4v13h-4zM27 12h4v13h-4zM35 12h4v13h-4z" fill="${cK}"/>`,
+ guitar:`<circle cx="17" cy="32" r="9" fill="${cN}" ${st}/><circle cx="17" cy="32" r="3" fill="${cK}"/><path d="M23 26L40 9" stroke="${cK}" stroke-width="4" stroke-linecap="round"/>`,
+ bus:`<rect x="5" y="9" width="38" height="28" rx="5" fill="${cY}" ${st}/><path d="M5 23h38" fill="none" ${st}/><rect x="9" y="13" width="9" height="8" fill="#cfe8f7" ${st}/><rect x="21" y="13" width="9" height="8" fill="#cfe8f7" ${st}/><rect x="33" y="13" width="6" height="8" fill="#cfe8f7" ${st}/><circle cx="14" cy="38" r="4" fill="${cK}"/><circle cx="34" cy="38" r="4" fill="${cK}"/>`,
+ taxi:`<path d="M5 30l5-11a4 4 0 0 1 4-3h20a4 4 0 0 1 4 3l5 11v7H5z" fill="${cY}" ${st}/><rect x="18" y="9" width="12" height="6" rx="2" fill="#fff" ${st}/><circle cx="14" cy="38" r="4" fill="${cK}"/><circle cx="34" cy="38" r="4" fill="${cK}"/><path d="M12 23h24" fill="none" ${st}/>`,
+ laptop:`<rect x="10" y="10" width="28" height="20" rx="2" fill="${cB}" ${st}/><path d="M4 36h40l-4-6H8z" fill="#cfd6ea" ${st}/>`,
+ hotel:`<rect x="12" y="6" width="24" height="34" fill="#e9d9b5" ${st}/><path d="M17 12h4M27 12h4M17 20h4M27 20h4M17 28h4M27 28h4" stroke="${cB}" stroke-width="3"/><rect x="20" y="33" width="8" height="7" fill="${cN}"/>`,
+ mountain:`<path d="M3 40l15-26 9 14 6-8 12 20z" fill="${cG}" ${st}/><path d="M18 14l-5 9 5-2 4 3z" fill="#fff"/>`,
+ river:`<path d="M8 8c10 6-6 12 4 18s-6 10 4 14M24 6c10 6-6 12 4 18s-6 10 4 16M38 8c6 4-2 10 4 16" fill="none" stroke="${cB}" stroke-width="5" stroke-linecap="round"/>`,
+ sun:`<circle cx="24" cy="24" r="9" fill="${cY}" ${st}/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" stroke="${cY}" stroke-width="3" stroke-linecap="round"/>`,
+ moon:`<path d="M32 6a18 18 0 1 0 10 28A15 15 0 0 1 32 6z" fill="${cY}" ${st}/>`,
+ fire:`<path d="M24 5c2 8 11 12 11 23a11 11 0 0 1-22 0c0-5 3-8 5-10 0 4 2 6 4 6 0-7-2-11 2-19z" fill="${cR}" ${st}/><path d="M24 24c4 4 5 6 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z" fill="${cY}"/>`,
+ tree:`<rect x="21" y="26" width="6" height="16" fill="${cN}" ${st}/><circle cx="24" cy="18" r="12" fill="${cG}" ${st}/><circle cx="17" cy="23" r="7" fill="${cG}" ${st}/><circle cx="31" cy="23" r="7" fill="${cG}" ${st}/>`,
+ person:`<circle cx="24" cy="12" r="6" fill="#f3c9a0" ${st}/><path d="M12 42v-8a12 12 0 0 1 24 0v8z" fill="${cB}" ${st}/>`,
+ eye:`<path d="M3 24c8-12 34-12 42 0-8 12-34 12-42 0z" fill="#fff" ${st}/><circle cx="24" cy="24" r="7" fill="${cB}" ${st}/><circle cx="24" cy="24" r="3" fill="${cK}"/>`,
+ mouth:`<path d="M5 20c10 0 14 4 19 4s9-4 19-4c0 12-9 20-19 20S5 32 5 20z" fill="${cR}" ${st}/><path d="M12 25h24" stroke="#fff" stroke-width="3"/>`,
+ hand:`<path d="M14 40c-5-4-6-10-6-15l4-10 3 7V10a2.5 2.5 0 0 1 5 0v12V8a2.5 2.5 0 0 1 5 0v14V10a2.5 2.5 0 0 1 5 0v12V14a2.5 2.5 0 0 1 5 0v16c0 8-5 12-12 12z" fill="#f3c9a0" ${st}/>`,
+ heart:`<path d="M24 41C8 29 5 20 9 14a9 9 0 0 1 15 3 9 9 0 0 1 15-3c4 6 1 15-15 27z" fill="${cR}" ${st}/>`,
+ crown:`<path d="M7 36l-2-20 10 9 9-15 9 15 10-9-2 20z" fill="${cY}" ${st}/>`,
+ shield:`<path d="M24 5l15 5v12c0 11-7 17-15 21C16 39 9 33 9 22V10z" fill="${cB}" ${st}/><path d="M24 12v26M14 20h20" stroke="#fff" stroke-width="2.5"/>`,
+ swords:`<path d="M10 10l28 28M38 10L10 38" stroke="#9aa0b5" stroke-width="5" stroke-linecap="round"/><path d="M8 40l6-6M40 40l-6-6" stroke="${cN}" stroke-width="5" stroke-linecap="round"/>`,
+ trophy:`<path d="M14 6h20v12a10 10 0 0 1-20 0z" fill="${cY}" ${st}/><path d="M14 10H6c0 8 4 10 8 10M34 10h8c0 8-4 10-8 10" fill="none" ${st}/><path d="M24 28v8M16 42h16l-2-6H18z" fill="${cY}" ${st}/>`,
+ search:`<circle cx="20" cy="20" r="12" fill="#cfe8f7" ${st}/><path d="M29 29l13 13" stroke="${cK}" stroke-width="5" stroke-linecap="round"/>`,
+ bulb:`<path d="M24 5a13 13 0 0 0-7 24v5h14v-5A13 13 0 0 0 24 5z" fill="${cY}" ${st}/><path d="M18 39h12M20 43h8" stroke="${cK}" stroke-width="2.5" stroke-linecap="round"/>`,
+ hourglass:`<path d="M12 5h24M12 43h24M14 5c0 12 10 12 10 19S14 31 14 43M34 5c0 12-10 12-10 19s10 7 10 19" fill="none" ${st}/><path d="M18 40c2-6 10-6 12 0z" fill="${cY}"/>`,
+ ear:`<path d="M24 5c-9 0-14 7-14 15 0 6 5 8 5 14 0 5 4 8 8 8s6-3 6-7c0-6 8-7 8-15 0-9-5-15-13-15z" fill="#f3c9a0" ${st}/><path d="M20 16c3-3 9 0 7 6s-5 5-5 11" fill="none" ${st}/>`,
+ stop:`<path d="M16 4h16l12 12v16L32 44H16L4 32V16z" fill="${cR}" ${st}/><path d="M14 24h20" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+ go:`<circle cx="24" cy="24" r="19" fill="${cG}" ${st}/><path d="M14 24h19M26 15l9 9-9 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+ eat:`<circle cx="22" cy="26" r="14" fill="#fff" ${st}/><circle cx="22" cy="26" r="8" fill="#fde3ea"/><path d="M42 8v32M38 8v8a4 4 0 0 0 8 0V8" fill="none" ${st}/>`,
+ drink:`<path d="M12 14h24l-3 28H15z" fill="#cfe8f7" ${st}/><path d="M13 24h22l-1.5 16h-19z" fill="${cB}"/><path d="M28 4l-4 10" stroke="${cR}" stroke-width="3" stroke-linecap="round"/>`,
+ happy:face(`${eyes}<path d="M15 28c3 8 15 8 18 0z" fill="${cK}"/>`),sad:face(`${eyes}<path d="M17 33c4-5 10-5 14 0" fill="none" ${st}/>`),
+ scared:face(`<circle cx="17" cy="20" r="3.5" fill="#fff" ${st}/><circle cx="31" cy="20" r="3.5" fill="#fff" ${st}/><path d="M15 32c3-3 6 3 9 0s6 3 9 0" fill="none" ${st}/>`),
+ sleepy:face(`<path d="M13 21h8M27 21h8M19 32h10" fill="none" ${st}/><path d="M36 4h7l-7 8h7" fill="none" ${st}/>`),
+ surprised:face(`${eyes}<ellipse cx="24" cy="32" rx="4" ry="6" fill="${cK}"/>`),
+ hot:`<rect x="19" y="5" width="10" height="26" rx="5" fill="#fff" ${st}/><circle cx="24" cy="36" r="8" fill="${cR}" ${st}/><path d="M24 14v22" stroke="${cR}" stroke-width="4"/>`,
+ cold:`<path d="M24 5v38M7.5 14.5l33 19M7.5 33.5l33-19M18 8l6 5 6-5M18 40l6-5 6 5" fill="none" stroke="${cB}" stroke-width="3" stroke-linecap="round"/>`,
+ help:`<circle cx="24" cy="24" r="19" fill="${cR}" ${st}/><text x="24" y="30" font-size="15" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">SOS</text>`,
+ question:`<circle cx="24" cy="24" r="19" fill="${cB}" ${st}/><text x="24" y="33" font-size="26" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">?</text>`,
+ speaker:`<path d="M6 18h8l10-8v28l-10-8H6z" fill="#9aa0b5" ${st}/><path d="M30 17c4 4 4 10 0 14M35 12c7 7 7 17 0 24" fill="none" stroke="${cR}" stroke-width="3" stroke-linecap="round"/>`,
+ door:`<rect x="12" y="5" width="24" height="38" rx="2" fill="${cN}" ${st}/><circle cx="30" cy="25" r="2" fill="${cY}"/>`,
+ bag:`<rect x="10" y="12" width="28" height="30" rx="9" fill="${cR}" ${st}/><path d="M18 12a6 6 0 0 1 12 0" fill="none" ${st}/><rect x="16" y="28" width="16" height="10" rx="3" fill="#fff" ${st}/>`};
+ for(let i=1;i<=10;i++)P['n'+i]=num(i);return P})();
+const SV=k=>PIC[k]?`<svg viewBox="0 0 48 48" class="pic" role="img" aria-label="${k}">${PIC[k]}</svg>`:k;
+window.PK={};
+`みず water 水 water おちゃ tea コーヒー coffee ラーメン ramen すし sushi パン bread りんご apple ねこ cat いえ house うち house がっこう school ほん book 本 book テレビ tv アニメ tv ゲーム game ケーキ cake ビール beer アイス ice ピアノ piano ギター guitar バス bus タクシー taxi パソコン laptop ホテル hotel 山 mountain 川 river 日 sun きょう sun 月 moon 火 fire 木 tree 人 person 目 eye 口 mouth 手 hand 心 heart すき heart 王 crown まもる shield ぼうぎょ shield たたかう swords こうげき swords かつ trophy さがす search わかる bulb まつ hourglass きく ear たべる eat のむ drink みる eye とまれ stop いく go うれしい happy かなしい sad こわい scared ねむい sleepy まさか surprised あつい hot さむい cold たすけて help なに question うるさい speaker ただいま door いってきます bag`.split(/\s+/).forEach((x,i,a)=>{if(i%2===0)PK[x]=a[i+1]});
+['いち','に','さん','よん','ご','ろく','なな','はち','きゅう','じゅう'].forEach((w,i)=>PK[w]='n'+(i+1));['一','二','三','四','五','六','七','八','九','十'].forEach((w,i)=>PK[w]='n'+(i+1));
+const _dq15=drawQ;drawQ=function(){_dq15();if(!G||!G.q||!G.q.img)return;
+ if(G.q.kd==='fwd')document.querySelectorAll('.opt').forEach(b=>{b.innerHTML=SV(b.dataset.v)});else{const b=$('.qbig');if(b)b.innerHTML=SV(G.q.big)}};
+home();
+</script>
+<style>.opt.alt{outline:3px dashed var(--kin);outline-offset:-3px}</style>
+<script>
+/* ===== v15: čitelnější SVG + uznání všech správných odpovědí ===== */
+(()=>{const st='stroke="#1b1b2a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"',cB='#4aa3e0',cR='#d6372f',cY='#e8b64a',cN='#a8743a',cP='#f6a6c1',cK='#1b1b2a',sk='#f3c9a0';
+ Object.assign(PIC,{
+ hand:`<g fill="${sk}" ${st}><rect x="10" y="7" width="6" height="24" rx="3"/><rect x="17.5" y="4" width="6" height="27" rx="3"/><rect x="25" y="6" width="6" height="25" rx="3"/><rect x="32" y="12" width="6" height="19" rx="3"/><rect x="9" y="24" width="29" height="19" rx="9"/><path d="M10 33L3 24a3 3 0 0 1 5-3l7 8z"/></g>`,
+ ear:`<path d="M15 40c-3-4-4-9-4-15 0-10 6-19 15-19 8 0 13 5 13 13 0 9-8 10-9 16-1 5-4 9-9 9-3 0-5-2-6-4z" fill="${sk}" ${st}/><path d="M19 24c0-6 8-8 10-2 2 5-4 6-5 12" fill="none" ${st}/><path d="M17 14c4-4 12-3 14 3" fill="none" ${st}/>`,
+ mouth:`<path d="M4 24c6-9 13-9 20-5 7-4 14-4 20 5-6 13-34 13-40 0z" fill="${cR}" ${st}/><path d="M4 24c11 5 29 5 40 0" fill="none" ${st}/><path d="M16 27c5 2 11 2 16 0" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>`,
+ ice:`<path d="M13 22h22L24 45z" fill="#e8b66a" ${st}/><path d="M17 27l12 6M31 27l-12 6M20 23l8 14" stroke="#b9823a" stroke-width="1.6"/><circle cx="24" cy="15" r="9" fill="${cP}" ${st}/><path d="M14 22a10 8 0 0 1 20 0z" fill="#8ad0b8" ${st}/>`,
+ guitar:`<circle cx="14" cy="34" r="8" fill="${cN}" ${st}/><circle cx="22" cy="26" r="6" fill="${cN}" ${st}/><circle cx="18" cy="30" r="3" fill="${cK}"/><path d="M24 24L40 8" stroke="${cK}" stroke-width="3.5" stroke-linecap="round"/><path d="M38 5l5 5-3 3-5-5z" fill="${cK}"/><path d="M12 38l8-8" stroke="#fff" stroke-width="1.2"/>`,
+ swords:`<g stroke-linecap="round" fill="none"><path d="M9 9L32 32M39 9L16 32" stroke="${cK}" stroke-width="6.5"/><path d="M9 9L32 32M39 9L16 32" stroke="#cfd6ea" stroke-width="3.5"/><path d="M26 38l12-12M10 26l12 12" stroke="${cK}" stroke-width="4.5"/><path d="M32 32l8 8M16 32l-8 8" stroke="${cN}" stroke-width="4.5"/></g>`,
+ hourglass:`<rect x="9" y="3" width="30" height="5" rx="2" fill="${cN}" ${st}/><rect x="9" y="40" width="30" height="5" rx="2" fill="${cN}" ${st}/><path d="M13 8c0 9 9 11 9 16s-9 7-9 16h22c0-9-9-11-9-16s9-7 9-16z" fill="#e8f4fb" ${st}/><path d="M17 36c2-5 12-5 14 0z" fill="${cY}"/><path d="M16 11h16c-2 5-6 6-8 8-2-2-6-3-8-8z" fill="${cY}"/>`,
+ bulb:`<path d="M24 4a13 13 0 0 0-8 23c2 2 3 4 3 6h10c0-2 1-4 3-6A13 13 0 0 0 24 4z" fill="${cY}" ${st}/><rect x="18" y="33" width="12" height="4" rx="1" fill="#cfd6ea" ${st}/><rect x="19" y="37" width="10" height="4" rx="1" fill="#cfd6ea" ${st}/><path d="M20 18l4 6 4-6M24 24v9" fill="none" ${st}/><path d="M4 14l4 2M44 14l-4 2M6 28l4-1M42 28l-4-1" stroke="${cY}" stroke-width="2.5" stroke-linecap="round"/>`,
+ eat:`<path d="M9 24c1-8 7-10 15-10s14 2 15 10z" fill="#fff" ${st}/><path d="M7 24h34a17 17 0 0 1-34 0z" fill="#fff" ${st}/><path d="M12 31h24" stroke="${cR}" stroke-width="2.5"/><path d="M28 3l12 20M33 2l11 19" stroke="${cN}" stroke-width="2.6" stroke-linecap="round"/>`,
+ sushi:`<rect x="7" y="26" width="34" height="13" rx="6" fill="#fff" ${st}/><path d="M6 26c2-10 34-10 36 0-12 4-24 4-36 0z" fill="${cR}" ${st}/><path d="M12 24c4-2 8-3 12-3" stroke="#f8b4a8" stroke-width="2" fill="none"/><rect x="21" y="24" width="6" height="15" fill="${cK}" opacity=".85"/>`,
+ laptop:`<rect x="10" y="9" width="28" height="21" rx="2" fill="#2b2f4a" ${st}/><rect x="13" y="12" width="22" height="15" fill="${cB}"/><path d="M3 38h42l-4-8H7z" fill="#cfd6ea" ${st}/><path d="M13 34h22" stroke="#7a7fb5" stroke-width="2"/>`,
+ hotel:`<rect x="12" y="8" width="24" height="33" fill="#e9d9b5" ${st}/><rect x="19" y="2" width="10" height="7" fill="${cR}" ${st}/><path d="M22 4v3M26 4v3M22 5.5h4" stroke="#fff" stroke-width="1.5"/><path d="M16 14h4M28 14h4M16 21h4M28 21h4M16 28h4M28 28h4" stroke="${cB}" stroke-width="3"/><rect x="21" y="33" width="6" height="8" fill="${cN}"/>`,
+ house:`<rect x="34" y="8" width="5" height="12" fill="#b9823a" ${st}/><rect x="9" y="22" width="30" height="18" fill="${cY}" ${st}/><path d="M5 24L24 8l19 16z" fill="${cR}" ${st}/><rect x="20" y="29" width="8" height="11" fill="${cN}" ${st}/><rect x="12" y="27" width="5" height="5" fill="#cfe8f7" ${st}/><rect x="31" y="27" width="5" height="5" fill="#cfe8f7" ${st}/>`,
+ door:`<rect x="11" y="4" width="26" height="40" rx="2" fill="${cN}" ${st}/><rect x="15" y="9" width="8" height="12" fill="none" ${st}/><rect x="25" y="9" width="8" height="12" fill="none" ${st}/><circle cx="31" cy="28" r="2" fill="${cY}"/><path d="M6 44h36" ${st}/>`,
+ cat:`<path d="M9 8l7 7h16l7-7v18c0 8-7 14-15 14S9 34 9 26z" fill="#e0a85a" ${st}/><path d="M12 12l3 3h-4zM36 12l-3 3h4z" fill="${cP}"/><ellipse cx="18" cy="25" rx="2.6" ry="3.2" fill="${cK}"/><ellipse cx="30" cy="25" rx="2.6" ry="3.2" fill="${cK}"/><path d="M22 31h4l-2 2z" fill="${cP}" ${st}/><path d="M24 33v2M20 36c2 1 4 1 4-1M24 35c0 2 2 2 4 1M5 29l10 2M5 35l10-2M43 29l-10 2M43 35l-10-2" fill="none" ${st}/>`
+ })})();
+const GEN={drink:['water','tea','coffee','beer'],eat:['ramen','sushi','bread','apple','cake','ice'],fire:['hot']};
+const compat=(a,b)=>a===b||(GEN[a]||[]).includes(b)||(GEN[b]||[]).includes(a);
+const _mk15=mkQ;mkQ=function(it){const q=_mk15(it);if(q&&q.img){const k=emo(it);q.okset=new Set(q.opts.filter(o=>compat(q.kd==='fwd'?o:emo({q:o}),k)))}return q};
+const _sub15=submit;submit=function(v){const q=G&&!G.done&&G.q;let intended=null;
+ if(q&&q.okset&&v!==q.ans&&q.okset.has(v)){intended=q.ans;q.ans=v}
+ _sub15(v);
+ if(intended&&G.done){document.querySelectorAll('.opt').forEach(b=>{if(b.dataset.v===intended)b.classList.add('alt')});
+  const fb=$('#fb');if(fb)fb.insertAdjacentHTML('afterbegin','<div class="tip">Uznáno! Obrázek může znamenat i tvoji odpověď. Zamýšlená byla ta označená čárkovaně.</div>')}};
+home();
+</script>
+<style>.adv{background:#fff3c9;color:var(--sumi);border-radius:12px;padding:14px 16px;margin:16px auto;max-width:560px;text-align:left;border-left:5px solid var(--kin);line-height:1.45}</style>
+<script>
+/* ===== v16: obrázky v cestě + únava a pauza ===== */
+{const items=[],add=(k,gi)=>W[k].items.forEach(i=>{if(emo(i))items.push({id:'pc'+i.id,q:i.q,a:i.a,r:i.r,g:gi})});
+ add('vocab',0);add('words',0);add('anime',1);add('spec',2);add('kanji',3);
+ const old={...W};old.pic={name:"Rozumění obrázkem",ic:"絵",desc:"Slovo a obrázek. Vybíráš bez překladu do češtiny: rozumíš, nepřekládáš. Uznám každou odpověď, která k obrázku opravdu sedí.",tag:"obrazem",wide:1,pic:1,items,groups:["Slovíčka a čísla","Anime výrazy","Cizí slova (specifika)","Kanji"]};
+ Object.keys(W).forEach(k=>delete W[k]);['hira','kata','spec','deriv','trans','vocab','words','anime','pic','gram','sent','gen','talk','slang','spoken','mood','level','dlg','tempo','scene','kanji'].forEach(k=>W[k]=old[k]);sels.pic=new Set([0,1,2,3])}
+ORD.splice(ORD.indexOf('anime')+1,0,'pic');
+const _mk16=mkQ;mkQ=function(it){if(G.w.pic){IMGM=1;try{return _mk16(it)}finally{IMGM=0}}return _mk16(it)};
+const _st16=start;start=function(k,m,f){if(k==='pic'&&!['review','weak','known'].includes(m))m='img';_st16(k,m,f)};
+const _ow16=openW;openW=function(k){_ow16(k);if(k==='pic')$('.tools').innerHTML=`<button class="play" onclick="start('pic')">🖼 Hrát kolo</button><button class="ghost" onclick="start('pic','weak')">🛠 Chyby (${weakN('pic')})</button><button class="ghost" onclick="start('pic','review')">🔁 Opakování (${dueN('pic')})</button><button class="ghost" onclick="start('pic','known')">🔄 Projít, co umím</button><button class="ghost" onclick="selAll('pic',1)">Vybrat vše</button><button class="ghost" onclick="selAll('pic',0)">Zrušit výběr</button>`};
+const _ls16=lessons;lessons=function(){const L=_ls16();return front()==='pic'?L.filter(l=>!/^Rozumění bez překladu/.test(l.t)):L};
+/* únava: sleduje relaci a po kole navrhne pauzu nebo zúžení */
+const SES={t0:Date.now(),last:Date.now(),n:0,bad:0};
+function sesTouch(ok){if(Date.now()-SES.last>20*6e4){SES.t0=Date.now();SES.n=0;SES.bad=0}SES.last=Date.now();SES.n++;if(!ok)SES.bad++}
+const _sub16=submit;submit=function(v){const g0=G&&!G.done?G.combo:null;_sub16(v);if(g0!==null&&G&&G.done)sesTouch(G.combo>g0)};
+const _tc16=trnCheck;trnCheck=function(){const p0=T?T.perf:0,d0=T&&T.done;_tc16();if(T&&T.done&&!d0)sesTouch(T.perf>p0)};
+function fatigue(){const rc=(S.rc||[]).slice(-12);if(rc.length<8)return null;const acc=rc.filter(x=>x).length/rc.length;
+ if(acc<.5&&(SES.n>=25||Date.now()-SES.t0>=20*6e4))return{lvl:2,acc};if(acc<.6&&SES.n>=10)return{lvl:1,acc};return null}
+function pauza(){const o=document.createElement('div');o.className='ov';let s=300;
+ o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><h3 class="jp">☕ Pauza</h3><p style="margin:8px 0;line-height:1.45">Vstaň, napij se, protáhni se a nedívej se chvíli na obrazovku. Co ses naučil, se mezitím usadí.</p><div id="pt" style="font-size:2.2rem;font-weight:700;margin:6px 0 14px">5:00</div><div class="row"><button class="play" id="pk1">Pokračovat</button><button class="ghost" style="color:var(--sumi);background:#00000014" id="pk2">Jít domů</button></div></div>`;
+ document.body.appendChild(o);const fmt=x=>`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`;
+ const iv=setInterval(()=>{s--;const e=$('#pt');if(e)e.textContent=s>0?fmt(s):'Hotovo, můžeš pokračovat';if(s===0){clearInterval(iv);sfx.up()}},1000);
+ const done=g=>{clearInterval(iv);o.remove();SES.t0=Date.now();SES.last=Date.now();SES.n=0;SES.bad=0;S.rc=[];save();if(g)home()};
+ $('#pk1').onclick=()=>done(0);$('#pk2').onclick=()=>done(1)}
+function narrow(k){if(weakN(k)>=3)return start(k,'weak');if(W[k].groups&&W[k].groups.length>1)sels[k]=new Set([wk(k)]);start(k)}
+function adviseEnd(k,bad){const f=fatigue(),lv=f?f.lvl:bad?1:0;if(!lv)return;const mins=Math.round((Date.now()-SES.t0)/6e4),acc=f?Math.round(f.acc*100):null;
+ const msg=lv>=2?`Poslední odpovědi ti nejdou${acc!==null?' ('+acc+' % správně)':''} a učíš se už ${mins} min. Při únavě se chyby jen hromadí. Dej si krátkou pauzu a potom zkus menší dávku.`:'Tohle kolo ti moc nešlo. Zúžení na menší skupinu nebo jen na chyby ti pomůže, ať se z toho nepřehřeješ.';
+ const nb=`<button class="${lv>=2?'ghost':'play'}" onclick="narrow('${k}')">🎯 Zúžit lekci</button>`,pb=`<button class="${lv>=2?'play':'ghost'}" onclick="pauza()">☕ Dát si pauzu</button>`;
+ const r=$('.res .row');if(r)r.insertAdjacentHTML('beforebegin',`<div class="adv"><b>Hodně chyb v řadě</b><br>${msg}<div class="row" style="justify-content:flex-start;margin-top:10px">${lv>=2?pb+nb:nb+pb}</div></div>`)}
+const _en16=end;end=function(){const was=G&&G.over;_en16();if(was||!G)return;adviseEnd(G.k,G.mode!=='time'&&G.n>=5&&G.ok/G.n<.5)};
+const _te16=trnEnd;trnEnd=function(){_te16();adviseEnd('trans',!!T&&T.utot>=8&&T.uok/T.utot<.5)};
 home();
 </script>
 </body>
