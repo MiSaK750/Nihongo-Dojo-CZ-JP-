@@ -1540,5 +1540,15 @@ UIPL(/^Skóre (\d+) · rekord (\d+) · správně (\d+)$/,m=>`スコア ${m[1]} �
 TR('Nový rekord!','新記録！');TR('Čas vypršel','時間切れ');
 if(S.lang==='ja')trAll();
 </script>
+<script>
+/* ===== v22: nápověda ke čtení は / へ / を podle kontextu ===== */
+const CTXH={'は':'は se čte ha, ale jako částice tématu se čte wa: 私は = watashi wa. V přepisu pak piš wa.','へ':'へ se čte he, ale jako částice směru se čte e: 学校へ = gakkō e.','を':'を se píše wo, ale čte se o. Je to jen částice předmětu: 本を = hon o.'};
+{const s=document.createElement('style');s.textContent='.ctxh{font-size:.92rem;line-height:1.4;color:#4a4a5e;background:#fff3c9;border-left:4px solid var(--kin);border-radius:8px;padding:6px 10px;margin:0 auto 10px;max-width:520px;text-align:left}small.ctx{display:block;margin-top:6px;color:#7d1812;font-weight:600}';document.head.appendChild(s)}
+function ctxHints(){
+ document.querySelectorAll('.mc').forEach(m=>{if(m.querySelector('.ctx'))return;const c=m.querySelector('.vz .c'),ch=c&&c.textContent.trim();if(!CTXH[ch])return;const t=m.querySelector('.vz').nextElementSibling;if(t){const n=document.createElement('small');n.className='tp ctx';n.textContent='⚠️ '+CTXH[ch];t.appendChild(n)}});
+ document.querySelectorAll('.qbig').forEach(q=>{if(q.nextElementSibling&&q.nextElementSibling.classList.contains('ctxh'))return;const tx=q.textContent;if(tx.replace(/\s/g,'').length<2)return;const ch=['は','へ','を'].find(x=>tx.includes(x));if(!ch)return;const d=document.createElement('div');d.className='ctxh';d.textContent='💡 '+CTXH[ch];q.after(d)})}
+const _tp22=tagPmk;tagPmk=function(){_tp22();ctxHints()};
+ctxHints();
+</script>
 </body>
 </html>
