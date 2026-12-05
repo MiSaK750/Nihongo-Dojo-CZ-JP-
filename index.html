@@ -1241,5 +1241,304 @@ const _en16=end;end=function(){const was=G&&G.over;_en16();if(was||!G)return;adv
 const _te16=trnEnd;trnEnd=function(){_te16();adviseEnd('trans',!!T&&T.utot>=8&&T.uok/T.utot<.5)};
 home();
 </script>
+<script>
+/* ===== v17: hlášení chyb, návrhy, export, kontrola seznamu ===== */
+const ISSUE_REPO='MiSaK750/Nihongo-Dojo-CZ-JP-';
+const CATS={bug:['🐛','Bug'],preklad:['🌐','Chyba překladu'],jine:['📝','Jiné'],navrh:['💡','Návrh na lekce']},LBL={bug:'bug',preklad:'translation',navrh:'enhancement'};
+const JPRE=/[\u3040-\u30ff\u4e00-\u9fff]/;
+function wo(x){if(typeof x==='object')return x;let m=/^\s*JP:\s*(.*?)\s*(?:\|\s*CZ:\s*(.*))?$/.exec(x);if(m)return{j:m[1],c:m[2]||''};m=/^\s*CZ:\s*(.*)$/.exec(x);if(m)return{c:m[1]};return JPRE.test(x)?{j:x}:{c:x}}
+const wfmt=o=>[o.j&&'JP: '+o.j,o.c&&'CZ: '+o.c].filter(Boolean).join(' | ');
+const hasW=o=>has(o.j||o.c||'');
+const wrow=o=>(o.j?'<small>JP</small> <span class="jp">'+esc(o.j)+'</span>':'')+(o.j&&o.c?' · ':'')+(o.c?'<small>CZ</small> '+esc(o.c):'');
+const cnt=c=>c==='navrh'?bundle().want.length:REP().filter(x=>(x.c||'jine')===c).length; // např. 'uzivatel/repo' -> zapne tlačítko "Odeslat jako GitHub issue"
+let _ix=null,_miss=[];
+const fieldsOf=it=>[it.q.replace(/\[[^\]]*\]/g,''),it.q.replace(/[\u4e00-\u9fff々]+\[([^\]]+)\]/g,'$1'),it.r,it.a,it.cz,it.sc,it.ex,it.t&&it.t.join('')].filter(Boolean).map(nz);
+function has(raw){if(!_ix){_ix=new Set();Object.keys(W).filter(k=>k!=='pic').forEach(k=>W[k].items.forEach(it=>fieldsOf(it).forEach(x=>_ix.add(x))))}
+ const a=nz(raw),b=nz(raw.replace(/\[[^\]]*\]/g,''));return !!a&&(_ix.has(a)||_ix.has(b))}
+const REP=()=>S.rep=S.rep||[];
+function repAdd(o){const r=REP();if(o.id&&r.some(x=>x.k===o.k&&x.id===o.id))return false;if(!o.id&&r.some(x=>x.n===o.n&&!x.id))return false;r.push({...o,ts:Date.now()});save();badge();return true}
+function badge(){const b=$('#bbtn');if(!b)return;const n=REP().length;b.textContent='🐞'+(n?' '+n:'');b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),600)}
+function repQuick(c){c=CATS[c]?c:'preklad';if(G&&G.q&&G.q.it&&!G.over){const it=G.q.it,ok=repAdd({k:G.k,id:it.id,q:it.q,a:it.a||it.r||'',m:G.mode,c});toast(ok?`🐞 Nahlášeno (v seznamu ${REP().length})`:'🐞 Tuhle položku už máš nahlášenou')}else rep()}
+function cp(t,msg){const f=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(msg)}catch(e){toast('Kopírování nejde, označ text ručně')}a.remove()};
+ try{navigator.clipboard.writeText(t).then(()=>toast(msg),f)}catch(e){f()}}
+function bundle(){const w=S.want||[],ok=w.map(wo).filter(o=>!hasW(o));return{app:'nihongo-dojo',v:1,ts:new Date().toISOString(),reports:REP().map(({k,id,q,a,n,m,c})=>({k,id,q,a,n,m,c:c||'jine'})),want:ok,skipped:w.length-ok.length}}
+function bundleTxt(c){const b=bundle();let t=`Nihongo Dojo – ${b.ts.slice(0,10)}\n`;
+ Object.keys(CATS).forEach(k=>{if(c&&c!==k)return;const h=CATS[k][1].toUpperCase();
+  if(k==='navrh'){if(b.want.length)t+=`\n${h} (${b.want.length}):\n`+b.want.map(x=>'- '+wfmt(x)).join('\n')+'\n'}
+  else{const r=b.reports.filter(x=>x.c===k);if(r.length)t+=`\n${h} (${r.length}):\n`+r.map(x=>`- ${x.k?`[${x.k}#${x.id||'-'}] `:''}${x.q||''}${x.a?' = '+x.a:''}${x.n?' | '+x.n:''}`).join('\n')+'\n'}});return t}
+function repCopy(){const b=bundle();if(!b.reports.length&&!b.want.length)return toast('Není co exportovat');cp(bundleTxt(),'Zkopírováno'+(b.skipped?` (vynecháno ${b.skipped}, už v lekcích)`:''))}
+function repDl(){const b=bundle();if(!b.reports.length&&!b.want.length)return toast('Není co exportovat');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,1)],{type:'application/json'}));a.download='nihongo-dojo-hlaseni-'+b.ts.slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Staženo')}
+function repShare(){const b=bundle();if(!b.reports.length&&!b.want.length)return toast('Není co exportovat');navigator.share({title:'Nihongo Dojo – hlášení',text:bundleTxt()}).catch(()=>{})}
+function repIssue(c){if(!cnt(c))return toast('Není co exportovat');const full=bundleTxt(c);let t=full;if(t.length>2500){t=t.slice(0,2500)+'\n…(zkráceno)';cp(full,'Seznam je dlouhý, celý je ve schránce')}
+ window.open(`https://github.com/${ISSUE_REPO}/issues/new?title=${encodeURIComponent('['+CATS[c][1]+'] '+new Date().toISOString().slice(0,10))}&body=${encodeURIComponent(t)}${LBL[c]?'&labels='+LBL[c]:''}`,'_blank','noopener')}
+function repCat(i){const o=['bug','preklad','jine'],x=REP()[i];x.c=o[(o.indexOf(x.c||'jine')+1)%3];save();repDraw()}
+function repClear(){if(confirm('Vyprázdnit hlášení i návrhy? Dělej až po odeslání.')){S.rep=[];S.want=[];save();badge();repDraw()}}
+function repDel(i){REP().splice(i,1);save();badge();repDraw()}
+function repNote(i){const x=REP()[i],n=prompt('Poznámka k chybě:',x.n||'');if(n===null)return;x.n=n.trim();save();repDraw()}
+function repAddFree(){const el=$('#rq'),n=el.value.trim();if(!n)return;if(repAdd({n,c:$('#rc').value})){el.value='';toast(`🐞 Nahlášeno (v seznamu ${REP().length})`);repDraw()}else toast('Tohle už tam je')}
+function repAddWord(){const j=$('#wj').value.trim(),c=$('#wc').value.trim();if(!j&&!c)return;const o={j,c};if(hasW(o))return toast('✓ Tohle už v lekcích je, nepřidáno');const t=wfmt(o);S.want=S.want||[];if(S.want.map(x=>wfmt(wo(x))).includes(t))return toast('Už je na seznamu');S.want.push(t);save();$('#wj').value=$('#wc').value='';toast(`Přidáno (na seznamu ${S.want.length})`);repDraw()}
+function repDelW(i){S.want.splice(i,1);save();repDraw()}
+function repCheck(){const t=$('#cin').value.trim();let L=[];
+ try{const j=JSON.parse(t);L=(Array.isArray(j)?j:(j.want||[])).map(wo)}catch(e){let s=t;const i=s.indexOf('NÁVRH NA LEKCE');if(i>=0)s=s.slice(s.indexOf('\n',i)+1);
+  L=s.split('\n').map(x=>x.replace(/^\s*(?:[-•*]|\d+[.)])\s+/,'').trim()).filter(x=>x&&x!=='-').map(wo)}
+ const seen=new Set();L=L.filter(o=>{const k=wfmt(o);if(!k||seen.has(k))return false;seen.add(k);return true});
+ if(!L.length){$('#cout').innerHTML='';return toast('Vlož nejdřív seznam')}
+ _miss=L.filter(o=>!hasW(o));const hv=L.filter(hasW);
+ const li=a=>`<div class="pth">${a.map(o=>`<div class="stg"><div>${wrow(o)}</div></div>`).join('')}</div>`;
+ $('#cout').innerHTML=`<h3 class="ph">✗ Tohle ze seznamu chybí (${_miss.length})</h3>`+(_miss.length?li(_miss)+`<div class="row" style="justify-content:flex-start"><button class="ghost" onclick="cp(_miss.map(wfmt).join('\\n'),'Zkopírováno')">Kopírovat chybějící</button><button class="ghost" onclick="repMissAdd()">Přidat do návrhů</button></div>`:'<p class="sub">Nic, všechno už v lekcích je.</p>')+`<h3 class="ph">✓ Už v lekcích (${hv.length})</h3>`+(hv.length?li(hv):'');fixRb()}
+function repMissAdd(){S.want=S.want||[];const ex=new Set(S.want.map(x=>wfmt(wo(x))));let n=0;_miss.forEach(o=>{const t=wfmt(o);if(!ex.has(t)){S.want.push(t);ex.add(t);n++}});save();toast(`Přidáno ${n}`);repDraw()}
+function repDraw(){const r=REP(),w=S.want||[],nm=w.filter(x=>!hasW(wo(x))).length;
+ $('#rl').innerHTML=`<h3 class="ph">🐞 Hlášení chyb (${r.length})</h3>`+(r.length?`<div class="pth">${r.map((x,i)=>`<div class="stg"><div><button class="ghost" onclick="repCat(${i})" title="Změnit kategorii" aria-label="Kategorie">${CATS[x.c||'jine'][0]}</button> <span class="jp">${esc(x.q||'')}</span> <small>${x.k?esc((W[x.k]&&W[x.k].name)||x.k)+' · ':''}${esc(x.a||'')}${x.n?' · '+esc(x.n):''}</small></div><span><button class="ghost" onclick="repNote(${i})" aria-label="Poznámka">✎</button> <button class="ghost" onclick="repDel(${i})" aria-label="Odebrat">✕</button></span></div>`).join('')}</div>`:'<p class="sub">Prázdné. Při učení klepni na 🐞 nahoře a aktuální otázka se uloží sem.</p>')
+ +`<h3 class="ph" style="margin-top:22px">➕ Návrhy k přidání (${w.length})</h3>`+(w.length?`<div class="pth">${w.map((x,i)=>`<div class="stg"><div>${wrow(wo(x))}${hasW(wo(x))?' <small>✓ už v lekcích, při exportu se vynechá</small>':''}</div><button class="ghost" onclick="repDelW(${i})" aria-label="Odebrat">✕</button></div>`).join('')}</div>`:'<p class="sub">Prázdné.</p>')
+ +`<h3 class="ph" style="margin-top:22px">📤 Export</h3><p class="sub" style="margin:0 0 8px">Exportuje ${r.length} hlášení a ${nm} návrhů, které v lekcích opravdu chybí.</p><div class="row" style="justify-content:flex-start"><button class="play" onclick="repCopy()">Kopírovat</button><button class="ghost" onclick="repDl()">Stáhnout .json</button>${navigator.share?'<button class="ghost" onclick="repShare()">Sdílet…</button>':''}<button class="ghost" onclick="repClear()">Vyprázdnit</button></div>`+(ISSUE_REPO?`<p class="sub" style="margin:12px 0 8px">Odeslat jako GitHub issue (každá kategorie zvlášť):</p><div class="row" style="justify-content:flex-start">${Object.keys(CATS).filter(k=>cnt(k)).map(k=>`<button class="ghost" onclick="repIssue('${k}')">${CATS[k][0]} ${CATS[k][1]} (${cnt(k)})</button>`).join('')||'<span class="sub">Nic k odeslání.</span>'}</div>`:'');fixRb()}
+function rep(){G=null;curW=null;if(window.speechSynthesis)speechSynthesis.cancel();
+ $('#app').innerHTML=`<button class="back" onclick="home()">← Zpět</button><h1 class="jp">Hlášení a návrhy</h1>
+ <p class="sub">Chyby a chybějící slova se ukládají v tomhle prohlížeči. Pak je jedním klikem exportuješ.</p>
+ <div class="row" style="justify-content:flex-start;margin-bottom:8px"><select class="ti" id="rc" aria-label="Kategorie" style="width:auto">${['bug','preklad','jine'].map(k=>`<option value="${k}">${CATS[k][0]} ${CATS[k][1]}</option>`).join('')}</select><input class="ti" id="rq" style="max-width:360px;text-align:left" placeholder="Popiš chybu…" aria-label="Chyba" onkeydown="if(event.key==='Enter')repAddFree()"><button class="ghost" onclick="repAddFree()">🐞 Nahlásit</button></div>
+ <div class="row" style="justify-content:flex-start;margin-bottom:14px"><input class="ti" id="wj" style="max-width:190px;text-align:left" placeholder="Japonsky (水, みず)" aria-label="Japonsky" onkeydown="if(event.key==='Enter')repAddWord()"><input class="ti" id="wc" style="max-width:190px;text-align:left" placeholder="Česky (voda)" aria-label="Česky" onkeydown="if(event.key==='Enter')repAddWord()"><button class="ghost" onclick="repAddWord()">➕ Navrhnout</button></div>
+ <div id="rl"></div>
+ <h3 class="ph" style="margin-top:22px">🔎 Zkontrolovat vložený seznam</h3><p class="sub" style="margin:0 0 8px">Vlož export nebo seznam po řádcích. Ukáže, co v lekcích chybí.</p>
+ <textarea class="ti" id="cin" rows="5" style="width:100%;max-width:520px;text-align:left" placeholder="Vlož sem…" aria-label="Seznam ke kontrole"></textarea>
+ <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="play" onclick="repCheck()">Zkontrolovat</button></div><div id="cout"></div>`;repDraw()}
+{const s=document.createElement('style');s.textContent='.flash{animation:fl .6s}@keyframes fl{50%{transform:scale(1.25);background:var(--kin);color:var(--sumi)}}';document.head.appendChild(s);
+ const b=document.createElement('button');b.className='pill';b.id='bbtn';b.title='Nahlásit chybu v aktuální otázce';b.onclick=repQuick;$('header').insertBefore(b,$('#snd'));b.textContent='🐞'+(REP().length?' '+REP().length:'')}
+const _sr17=sres;sres=function(){_sr17();const r=$('#sr');if(r)r.insertAdjacentHTML('beforeend','<div class="row" style="justify-content:flex-start;margin-top:12px"><button class="ghost" onclick="rep()">📮 Hlášení a návrhy (export, kontrola)</button></div>')};
+copyWant=function(){repCopy()};
+addWant=function(){const raw=$('#sq').value.trim();if(!raw)return;S.want=S.want||[];const t=wfmt(wo(raw));if(!S.want.map(x=>wfmt(wo(x))).includes(t))S.want.push(t);save();toast('Uloženo na seznam');sres()};
+const _dq17=drawQ;drawQ=function(){_dq17();if(!G||!G.q||!G.q.it||G.mode==='time'||$('#rpr'))return;$('#app').insertAdjacentHTML('beforeend',`<div id="rpr" class="row" style="justify-content:center;margin-top:18px;gap:6px"><small>🐞 Nahlásit:</small>${['preklad','bug','jine'].map(c=>`<button class="ghost" style="padding:4px 10px;font-size:.8rem" onclick="repQuick('${c}')">${CATS[c][0]} ${CATS[c][1]}</button>`).join('')}</div>`)};
+</script>
+<script>
+/* ===== v18: přehlednost, pomůcky, zvuk, přepínač CZ/JP (jen texty rozhraní, ne lekce) ===== */
+{const s=document.createElement('style');s.textContent=`
+.snd-tip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff3c9;color:var(--sumi);border-left:5px solid var(--kin);border-radius:12px;padding:12px 14px;margin-bottom:16px;line-height:1.4;animation:pop .3s}
+.snd-tip>div{flex:1 1 220px}.snd-tip span{display:block;font-size:.88rem;color:#4a4a5e}
+.snd-tip .ghost{background:#1b1b2a14;color:var(--sumi)}
+.go-s{display:block;width:100%;max-width:420px;margin:-4px 0 14px;font-size:1.05rem;padding:12px 18px}
+#sensei-h{scroll-margin-top:76px}@media(max-width:560px){#sensei-h{scroll-margin-top:140px}}
+@keyframes glw{0%,100%{box-shadow:0 0 0 0 #e8b64a00}50%{box-shadow:0 0 0 5px #e8b64acc,0 0 26px #e8b64a88}}
+.lsns.glow{animation:glw .9s 3;border-radius:14px}
+#sensei-h.glow{color:var(--kin);text-shadow:0 0 14px #e8b64a99}
+.mc.pmk{background:linear-gradient(135deg,#fff3c9,#ffe08a)!important;color:var(--sumi)!important;border:2px solid var(--kin);border-radius:14px;padding:16px 18px!important;font-size:1.05rem;line-height:1.5;box-shadow:0 0 0 4px #e8b64a40,0 8px 20px #0006;animation:pop .35s}
+.mc.pmk b{font-size:1.12rem;color:#7d1812}
+.mc.pmk .vz .c{font-size:3.4rem}.mc.pmk .vz em{font-size:2.6rem}
+.pmkbtn{background:linear-gradient(135deg,#fff3c9,#ffe08a)!important;color:var(--sumi)!important;font-weight:700;border:2px solid var(--kin);padding:10px 16px;border-radius:14px;margin-bottom:18px!important;box-shadow:0 4px 0 #0005}
+#lsw{display:flex;gap:2px;background:#ffffff14;border-radius:18px;padding:2px}
+#lsw button{padding:4px 10px;border-radius:16px;font-size:.85rem;opacity:.55;white-space:nowrap}
+#lsw button.on{opacity:1;background:var(--kin);color:var(--sumi);font-weight:700}
+#tipb{display:none}body.ja #tipb{display:inline-block}#tipb.off{opacity:.45}
+body.ja.tips .ui-ja{border-bottom:1px dotted var(--kin);cursor:help}
+#uitip{position:fixed;z-index:40;max-width:260px;background:var(--kin);color:var(--sumi);padding:8px 12px;border-radius:12px;font-size:.95rem;line-height:1.35;box-shadow:0 6px 18px #0008;pointer-events:none;animation:pop .15s}
+@media(max-width:560px){
+ header{gap:8px;padding:8px 10px}.pill{padding:5px 9px;font-size:.85rem}
+ main{padding:16px 12px 50px}
+ .hero{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}.hero>div:nth-child(3){grid-column:1/-1}
+ .worlds{grid-template-columns:1fr 1fr;gap:10px}.world{padding:12px}.world .ic{font-size:3rem}.world p{min-height:0;font-size:.8rem}
+ .stg{flex-wrap:wrap}.lsn{width:100%}.play{width:100%;padding:14px 18px}
+ .opt{padding:14px 6px;font-size:1.1rem}.opt.jp{font-size:1.7rem}.qcard{padding:20px 14px}
+ .go-s{max-width:none}.mc.pmk .vz .c{font-size:2.8rem}
+}`;document.head.appendChild(s)}
+/* --- zvýraznění pomůcek --- */
+function tagPmk(){document.querySelectorAll('.mc:not(.pmk)').forEach(m=>{const b=m.querySelector('b');if(b&&/^(🧠|🆕)/.test(b.textContent)){m.classList.add('pmk');if(m.closest('#fb'))setTimeout(()=>m.scrollIntoView({block:'nearest',behavior:'smooth'}),60)}})}
+/* --- skok na doporučené lekce --- */
+function goSensei(){const h=$('#sensei-h'),l=$('#sensei-l');if(!h)return;h.scrollIntoView({behavior:'smooth',block:'start'});[h,l].forEach(x=>{if(x){x.classList.remove('glow');void x.offsetWidth;x.classList.add('glow')}});setTimeout(()=>[h,l].forEach(x=>x&&x.classList.remove('glow')),3200)}
+let _tipDone=false;
+const _h18=home;home=function(){_h18();const a=$('#app');
+ a.querySelectorAll('h2').forEach(h=>{if(h.textContent==='Sensei radí')h.id='sensei-h'});
+ const ls=a.querySelector('.lsns');if(ls)ls.id='sensei-l';
+ const hero=a.querySelector('.hero');if(hero&&$('#sensei-h'))hero.insertAdjacentHTML('afterend','<button class="play go-s" onclick="goSensei()">⬇ Doporučené lekce</button>');
+ const mb=[...a.querySelectorAll('button')].find(b=>/^🧠 Pomůcky/.test(b.textContent));if(mb)mb.classList.add('pmkbtn');
+ if(!_tipDone){_tipDone=true;a.insertAdjacentHTML('afterbegin',`<div class="snd-tip" id="sndtip"><div><b>🔊 Pro lepší zážitek si zapni zvuk</b><span>Výslovnost se přehrává po každé odpovědi. Zvuk půjde vypnout ikonou 🔊 v horní liště.</span></div>${S.snd?'':`<button class="ghost" onclick="S.snd=true;save();hud();$('#sndtip').remove()">Zapnout výslovnost</button>`}<button class="ghost" aria-label="Zavřít" onclick="$('#sndtip').remove()">✕</button></div>`)}
+ tagPmk()};
+/* --- překlad rozhraní --- */
+const DICT=[
+['Anime bez titulků začíná tady.','アニメを字幕なしで楽しむ旅は、ここから。','Anime o jimaku nashi de tanoshimu tabi wa, koko kara.'],
+['Hraj kola po deseti otázkách, sbírej XP a razítka 印 za zvládnuté znaky. Ke každému znaku se přehraje i výslovnost.','10問ずつのラウンドで遊んで、XPを集め、覚えた文字に印を押そう。発音も毎回聞こえます。','Jūmon zutsu no raundo de asonde, XP o atsume, oboeta moji ni shirushi o osō. Hatsuon mo maikai kikoemasu.'],
+['💾 Exportovat postup','💾 進捗を書き出す','shinchoku o kakidasu'],
+['📂 Importovat postup','📂 進捗を読み込む','shinchoku o yomikomu'],
+['Postup se ukládá jen v tomhle prohlížeči. Export ti ho zazálohuje nebo přenese jinam.','進捗はこのブラウザにだけ保存されます。書き出せばバックアップや引っ越しができます。','Shinchoku wa kono burauza ni dake hozon saremasu. Kakidaseba bakkuappu ya hikkoshi ga dekimasu.'],
+['znaků už umíš číst','読める文字','yomeru moji'],
+['slov a frází znáš','知っている単語とフレーズ','shitte iru tango to furēzu'],
+['🎯 Denní cíl:','🎯 今日の目標:','kyō no mokuhyō'],
+['🧠 Pomůcky k zapamatování znaků (mimo lekce)','🧠 文字を覚えるコツ（レッスン外）','moji o oboeru kotsu (ressun-gai)'],
+['Tvoje cesta','あなたの道','anata no michi'],
+['Fáze 1 · Písmo','第一段階 · 文字','daiichi dankai · moji'],
+['Fáze 2 · Slova a stavba vět','第二段階 · 単語と文づくり','daini dankai · tango to bunzukuri'],
+['Fáze 3 · Komunikace','第三段階 · 会話','daisan dankai · kaiwa'],
+['Fáze 4 · Anime v praxi','第四段階 · 実践アニメ','daiyon dankai · jissen anime'],
+['Jsem připravený, jdu dál','準備OK、次へ進む','junbi OK, tsugi e susumu'],
+['přeskočeno, vrátit','スキップ済み・戻す','sukippu-zumi, modosu'],
+['✓ zvládnuto','✓ マスター済み','masutā-zumi'],
+['Sensei radí','先生のアドバイス','sensei no adobaisu'],
+['Poslech tě brzdí','リスニングが足を引っ張っている','risuningu ga ashi o hipparte iru'],
+['Poznáš, ale nevybavíš si','見ればわかるが、思い出せない','mireba wakaru ga, omoidasenai'],
+['Opačný směr ti dělá potíže','逆方向が苦手','gyaku hōkō ga nigate'],
+['Zpomal a zpevni základ','ゆっくり、基礎を固めよう','yukkuri, kiso o katameyō'],
+['Jde ti to, přidej plyn','絶好調、スピードアップ！','zekkōchō, supīdo appu!'],
+['⬇ Doporučené lekce','⬇ おすすめレッスン','osusume ressun'],
+['🔊 Pro lepší zážitek si zapni zvuk','🔊 より楽しむために、音をオンにしてください','yori tanoshimu tame ni, oto o on ni shite kudasai'],
+['Výslovnost se přehrává po každé odpovědi. Zvuk půjde vypnout ikonou 🔊 v horní liště.','答えるたびに発音が流れます。音は上のバーの🔊で切り替えられます。','Kotaeru tabi ni hatsuon ga nagaremasu. Oto wa ue no bā no 🔊 de kirikaeraremasu.'],
+['Zapnout výslovnost','発音をオンにする','hatsuon o on ni suru'],
+['← Zpět','← 戻る','modoru'],
+['Vyhledávání','検索','kensaku'],
+['Napiš znak, slovo, romaji nebo český význam. Zjistíš, jestli to už v nějaké lekci je.','文字・単語・ローマ字・チェコ語の意味を入力。すでにレッスンにあるか調べられます。','Moji, tango, rōmaji, Chekogo no imi o nyūryoku. Sudeni ressun ni aru ka shiraberaremasu.'],
+['Hlášení a návrhy','報告と提案','hōkoku to teian'],
+['📮 Hlášení a návrhy (export, kontrola)','📮 報告と提案（書き出し・チェック）','hōkoku to teian (kakidashi, chekku)'],
+['🐞 Nahlásit:','🐞 報告:','hōkoku'],
+['🐛 Bug','🐛 バグ','bagu'],
+['🌐 Chyba překladu','🌐 翻訳ミス','honyaku misu'],
+['📝 Jiné','📝 その他','sono ta'],
+['💡 Návrh na lekce','💡 レッスン提案','ressun teian'],
+['🐞 Nahlásit','🐞 報告する','hōkoku suru'],
+['➕ Navrhnout','➕ 提案する','teian suru'],
+['Kopírovat','コピー','kopī'],
+['Vyprázdnit','空にする','kara ni suru'],
+['Zkontrolovat','チェック','chekku'],
+['Export','書き出し','kakidashi']];
+const DM=new Map(DICT.map(d=>[d[0],d]));
+const PFX={'Opakování':['復習','fukushū'],'Oprav chyby':['間違い直し','machigai naoshi'],'Doučit':['補習','hoshū'],'Teď':['今','ima']};
+const UIPAT=[
+[/^🔥 (\d+) (?:den|dny|dní)$/,m=>[`🔥 ${m[1]}日連続`,'nichi renzoku']],
+[/^Zvládnuto (\d+) %$/,m=>[`習得 ${m[1]} %`,'shūtoku']],
+[/^(Opakování|Oprav chyby|Doučit|Teď): (.*)$/,m=>[PFX[m[1]][0]+': '+m[2],PFX[m[1]][1]+': '+m[2]]]];
+const UISP=[['Sensei: ','先生：'],['Zahraj pár kol a naučím se, co ti jde a co ne.','まず数ラウンド遊んでください。得意なことと苦手なことを覚えます。'],['Dneska ti to jde skvěle, takže tě budu tlačit dopředu.','今日は絶好調！どんどん先へ進めましょう。'],['Poslední kola byla těžká. Vrátíme se o krok zpět a zpevníme základ.','最近のラウンドは難しかったですね。一歩戻って基礎を固めましょう。'],['Držíš stabilní tempo.','安定したペースです。'],[' Denní cíl máš hotový.',' 今日の目標は達成！'],[' Rady vycházejí z tvých posledních odpovědí, chyb, opakování a typů úloh.',' アドバイスは最近の答え・間違い・復習・問題の種類に基づいています。']];
+function lk(t,p){if(DM.has(t)){const d=DM.get(t);return[d[1],d[2]]}
+ for(const x of UIPAT){const m=x[0].exec(t);if(m)return x[1](m)}
+ if(t.startsWith('Sensei: ')&&p.closest('.sub')){let r=t;UISP.forEach(([c,j])=>r=r.split(c).join(j));return r!==t?[r,'']:null}return null}
+function trNode(n){const p=n.parentElement;if(!p||p.closest('.ui-ja,script,style,textarea,#uitip,.opt,.qbig'))return;const s=n.nodeValue,t=s.trim();if(!t)return;const r=lk(t,p);if(!r)return;
+ const sp=document.createElement('span');sp.className='ui-ja';sp.dataset.cs=t;sp.dataset.ro=r[1]||'';sp.textContent=r[0];
+ const a=s.match(/^\s*/)[0],b=s.match(/\s*$/)[0],f=document.createDocumentFragment();if(a)f.append(a);f.append(sp);if(b)f.append(b);n.replaceWith(f)}
+function trAll(){obs.disconnect();try{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(trNode)}finally{obsOn()}}
+function trRevert(){obs.disconnect();document.querySelectorAll('.ui-ja').forEach(s=>s.replaceWith(document.createTextNode(s.dataset.cs)));obsOn()}
+let _raf=0;const obs=new MutationObserver(()=>{if(_raf)return;_raf=requestAnimationFrame(()=>{_raf=0;tagPmk();if(S.lang==='ja')trAll()})});
+const obsOn=()=>obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+const tipOn=()=>S.tip!==false;
+function setLang(l){S.lang=l;save();document.documentElement.lang=l==='ja'?'ja':'cs';document.body.classList.toggle('ja',l==='ja');document.body.classList.toggle('tips',l==='ja'&&tipOn());
+ document.querySelectorAll('#lsw button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));$('#tipb').classList.toggle('off',!tipOn());
+ if(l==='ja'){trAll();hideTip()}else{trRevert();hideTip()}}
+function toggleTip(){S.tip=!tipOn();save();document.body.classList.toggle('tips',S.lang==='ja'&&tipOn());$('#tipb').classList.toggle('off',!tipOn());hideTip();toast(tipOn()?'💡 Nápovědy zapnuté: najeď / klepni na japonský text':'💡 Nápovědy vypnuté')}
+/* --- bublina s nápovědou --- */
+let _tipEl=null;
+function showTip(el){hideTip();const d=document.createElement('div');d.id='uitip';d.innerHTML=`<b>${esc(el.dataset.cs)}</b>${el.dataset.ro?`<br><small>${esc(el.dataset.ro)}</small>`:''}`;document.body.appendChild(d);_tipEl=el;
+ const r=el.getBoundingClientRect(),w=d.offsetWidth;d.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';d.style.top=(r.bottom+8+d.offsetHeight>innerHeight?Math.max(8,r.top-d.offsetHeight-8):r.bottom+8)+'px'}
+function hideTip(){const d=$('#uitip');if(d)d.remove();_tipEl=null}
+document.addEventListener('mouseover',e=>{if(S.lang!=='ja'||!tipOn()||matchMedia('(hover:none)').matches)return;const t=e.target.closest&&e.target.closest('.ui-ja');if(t)showTip(t);else hideTip()});
+document.addEventListener('click',e=>{if(S.lang!=='ja'||!tipOn()||!matchMedia('(hover:none)').matches)return;const t=e.target.closest&&e.target.closest('.ui-ja');
+ if(!t){hideTip();return}
+ if(_tipEl===t){hideTip();return}
+ e.preventDefault();e.stopPropagation();showTip(t);clearTimeout(window._tt);window._tt=setTimeout(hideTip,4000)},true);
+/* --- ovládání v liště --- */
+{const h=$('header'),w=document.createElement('div');w.id='lsw';w.innerHTML='<button data-l="cs" title="Čeština">🇨🇿 CZ</button><button data-l="ja" title="日本語 (Japonština)">🇯🇵 JP</button>';
+ w.onclick=e=>{const b=e.target.closest('button');if(!b)return;setLang(b.dataset.l);if(b.dataset.l==='ja'&&S.tipSeen!==1){S.tipSeen=1;save();toast('🇯🇵 日本語 · 💡 Najeď (mobil: klepni) na text → česky. Zapnout/vypnout: 💡')}};
+ h.insertBefore(w,$('.logo').nextSibling);
+ const t=document.createElement('button');t.className='pill';t.id='tipb';t.textContent='💡';t.title='Nápovědy: česky po najetí / klepnutí';t.onclick=toggleTip;h.insertBefore(t,w.nextSibling)}
+obsOn();setLang(S.lang==='ja'?'ja':'cs');
+if(document.querySelector('.hero'))home();
+</script>
+<script>
+/* ===== v19: rozšíření překladu rozhraní (bez obsahu lekcí: otázky, odpovědi, příklady, vysvětlivky) ===== */
+const TR=(cs,ja,ro)=>DM.set(cs,[cs,ja,ro||'']);
+/* světy: název, popis, štítek */
+const WNJ={'Hiragana':['ひらがな','hiragana'],'Katakana':['カタカナ','katakana'],'Specifika písma':['文字のルール','moji no rūru'],'Odvozené znaky':['派生文字','haisei moji'],'Přepis':['文字起こし','moji okoshi'],'Základní slovní zásoba':['基本単語','kihon tango'],'Anime slovíčka':['アニメ単語','anime tango'],'Anime okruhy':['アニメのテーマ別','anime no tēma-betsu'],'Rozumění obrázkem':['絵で理解','e de rikai'],'Gramatika':['文法','bunpō'],'Skládání vět':['文の組み立て','bun no kumitate'],'Tvorba vět':['作文','sakubun'],'Konverzace':['会話','kaiwa'],'Hovorová a anime mluva':['話し言葉とアニメ語','hanashikotoba to anime-go'],'Mluvené tvary':['話し言葉の形','hanashikotoba no katachi'],'Koncovky a citoslovce':['文末表現と感嘆詞','bunmatsu hyōgen to kantanshi'],'Úrovně mluvy':['話し方のレベル','hanashikata no reberu'],'Mini-dialogy':['ミニ会話','mini kaiwa'],'Rychlý poslech':['クイックリスニング','kuikku risuningu'],'Mini-scény':['ミニシーン','mini shīn'],'Kanji základy':['基本漢字','kihon kanji']};
+const WDJ={'46 základních znaků + zvuky s nigori a malé ya/yu/yo. Základ všeho.':'46の基本文字＋濁音と小さいゃゅょ。すべての基礎。','Stejné zvuky, jiný tvar. Cizí slova, jména a efekty v anime.':'同じ音、違う形。外来語・名前・アニメの効果音に使います。','Malé っ zdvojí souhlásku (きっぷ = kippu), ー prodlouží samohlásku a katakana přepisuje cizí slova.':'小さい「っ」は子音を重ね（きっぷ = kippu）、「ー」は母音を伸ばし、カタカナは外来語を表します。','Znaky nejsou nezávislé: čárka ゛ změní hlásku (し → じ), kolečko ゜ udělá p (は → ぱ), malé ゃゅょ spojí slabiku a katakana je jen jiný tvar téže hlásky. Odvoď znak, nebifluj.':'文字は独立していません。濁点「゛」で音が変わり（し → じ）、半濁点「゜」でp音になり（は → ぱ）、小さいゃゅょで音が結び、カタカナは同じ音の別の形です。丸暗記せず、導き出そう。','Přečti slova a věty a přepiš je do latinky (nebo obráceně z latinky do kany). Vyhodnotím každý znak zvlášť a řeknu ti, proč jsi chyboval. Zkusíš si, že znaky opravdu umíš číst.':'単語や文を読んでローマ字に（またはローマ字からかなに）書き換えます。間違いは文字ごとに判定し、理由もお伝えします。本当に読めるか試しましょう。','Ukazovací zájmena, otázky, čísla a čas, protiklady. Hned po slabikářích.':'指示語、疑問詞、数と時間、反対語。かなの直後に。','Věty a slova, které uslyšíš v každé druhé epizodě.':'アニメのほぼ毎話で耳にする文や単語。','Slovíčka a fráze podle situací: emoce, vztahy, akce, spojky, škola a souboje.':'場面別の単語とフレーズ：感情、関係、アクション、接続詞、学校、バトル。','Slovo a obrázek. Vybíráš bez překladu do češtiny: rozumíš, nepřekládáš. Uznám každou odpověď, která k obrázku opravdu sedí.':'単語と絵。チェコ語に訳さず、意味を理解します。絵に合う答えはすべて正解にします。','Částice は, が, を, に, と, の, か a první tvary sloves. Doplň, co ve větě chybí.':'助詞 は・が・を・に・と・の・か と動詞の基本形。文に足りないものを補いましょう。','Poskládej japonskou větu z dílků podle českého překladu.':'チェコ語訳に合わせて、パーツから日本語の文を組み立てます。','Každá věta je nová: slova, podměty, místa a časy se pokaždé mění. Přemýšlej o tvaru slovesa a slož větu z dílků. Některé dílky jsou navíc.':'毎回新しい文：単語・主語・場所・時間が毎回変わります。動詞の形を考え、パーツで文を作ります。余分なパーツもあります。','Někdo něco řekne a ty vybereš, co odpovědět. Tady se poprvé opravdu domlouváš.':'誰かが何かを言い、あなたが返事を選びます。ここで初めて本当に会話します。','Zkrácení (〜てる, 〜ちゃう), neformální tvary a výrazy, které slyšíš v anime místo učebnice.':'短縮形（〜てる、〜ちゃう）、くだけた形、教科書ではなくアニメで聞く表現。','Učebnice versus rychlá řeč: わからない → わかんない.':'教科書と早口の違い：わからない → わかんない。','Tón věty poznáš podle konce: ne, yo, zo, ze, wa, kamo, darou, i podle citoslovcí.':'文末で口調がわかります：ね、よ、ぞ、ぜ、わ、かも、だろう、そして感嘆詞でも。','Stejná věc se řekne jinak podle toho, kdo mluví s kým: kamarádsky, drsně, zdvořile, uctivě.':'同じことでも、誰が誰に話すかで言い方が変わります：友達口調、荒っぽい、丁寧、敬語。','Krátké věty ze života a z anime. Furigana (tlačítko ふ nahoře) zapneš a vypneš podle toho, jak si věříš.':'生活やアニメの短い文。ふりがな（上のふボタン）は自信に合わせてオン・オフできます。','Poslouchej v rychlejším tempu a rozlišuj podobné zvuky: ビル × ビール.':'速いテンポで聞いて、似た音を聞き分けます：ビル × ビール。','Krátká scéna s popisem a jedna věta. Z kontextu a tónu odhadni, co postava myslí.':'状況説明と一言の短いシーン。文脈と口調から、登場人物の気持ちを推測します。','Samostatný svět. Čísla, příroda a lidé. Nic se tu nemíchá s kana.':'独立したワールド。数、自然、人。かなとは混ざりません。'};
+Object.keys(WNJ).forEach(k=>TR(k,WNJ[k][0],WNJ[k][1]));Object.keys(WDJ).forEach(k=>TR(k,WDJ[k]));
+[['začni tady','ここから','koko kara'],['druhý krok','第二歩','dai ni ho'],['po kana','かなの後','kana no ato'],['odvozuj','推理しよう','suiri shiyō'],['po znacích','文字ごと','moji goto'],['anime','アニメ','anime'],['obrazem','絵で','e de'],['po slovíčkách','単語の後','tango no ato'],['po gramatice','文法の後','bunpō no ato'],['nikdy stejná','毎回違う','maikai chigau'],['mluvíš','話そう','hanasō'],['realita','リアル','riaru'],['tón řeči','口調','kuchō'],['vztahy','関係','kankei'],['čtení s oporou','サポート付き読解','sapōto-tsuki dokkai'],['ucho','耳','mimi'],['jako v anime','アニメのように','anime no yō ni'],['samostatně','単独','tandoku']].forEach(a=>TR(...a));
+const GNJ={'Akce a dění':'アクションと出来事','Anime výrazy':'アニメ表現','Anime řeč':'アニメ語','Citoslovce a reakce':'感嘆詞とリアクション','Cizí slova (specifika)':'外来語（特殊）','Cizí slova v katakaně':'カタカナの外来語','Domov a škola (klasika)':'家と学校（定番）','Drsné koncovky zo, ze, darou, kamo':'荒っぽい語尾 ぞ・ぜ・だろう・かも','Drsné 〜ねえ':'荒っぽい 〜ねえ','Hiragana → katakana':'ひらがな → カタカナ','Jídlo a nákup':'食べ物と買い物','Jídlo a nákupy':'食べ物と買い物','Jíst':'食べる','Jít':'行く','Kamarádi (neformálně)':'友達（くだけた話し方）','Každodennost':'日常','Lidé a tělo':'人と体','Lidé a vztahy':'人と関係','Malé っ':'小さい っ','Malé っ a ー':'小さい っ と ー','Malé ゃ ゅ ょ':'小さい ゃ ゅ ょ','Maru ゜ (hiragana)':'半濁点 ゜（ひらがな）','Minulý čas a přídavná jména':'過去形と形容詞','Minulý čas ました':'過去形 ました','Místo a směr':'場所と方向','Měkké koncovky ne, yo, na, wa':'やわらかい語尾 ね・よ・な・わ','Neformální tvary':'くだけた形','Omluva':'謝罪','Otázky':'質問','Otázky a slovesa':'質問と動詞','P (půlkroužek)':'P（半濁点）','Pocity a abstrakta':'気持ちと抽象語','Prodloužení ー':'長音 ー','Protiklady':'反対語','Přeměny a mix':'変化とミックス','Přídavná jména':'形容詞','Přídavná jména a příslovce':'形容詞と副詞','Příroda':'自然','Reakce a citoslovce II':'リアクションと感嘆詞 II','Rozšíření':'発展','Rychlé reakce a emoce':'素早い反応と感情','Ráno a škola':'朝と学校','Samohlásky':'母音','Slova v hiraganě':'ひらがなの単語','Slova v katakaně':'カタカナの単語','Slovesa a částice':'動詞と助詞','Slovesa v ději':'物語の中の動詞','Slovíčka a čísla':'単語と数','Složená slova z kanji':'漢字の複合語','Souboje a drama':'バトルとドラマ','Souboje a odhodlání':'バトルと決意','Souboje a síla':'バトルと力','Spojené slabiky (yoon)':'拗音（ようおん）','Tenten a maru v katakaně':'カタカナの濁点・半濁点','Tenten ゛ (hiragana)':'濁点 ゛（ひらがな）','Tvary sloves':'動詞の形','Ukazovací zájmena':'指示語','Vztahy a emoce II':'関係と感情 II','Vzácné, spíš zapomnění':'まれ・忘れ気味','Věty s katakanou':'カタカナの文','Věty v hiraganě':'ひらがなの文','Zdvořilá forma ます':'丁寧形 ます','Zkrácení 〜てる, 〜ちゃう':'短縮 〜てる・〜ちゃう','Základ':'基礎','Základní setkání':'基本の出会い','Základní věty':'基本の文','Základy 2: vídáš všude':'基礎2：どこでも見る','Čas, důvod a spojky':'時間・理由・接続詞','Časté v anime':'アニメでよく出る','Částice':'助詞','Čísla':'数','Čísla a čas':'数と時間','Škola a každodennost':'学校と日常','Škola, čas a orientace':'学校・時間・方向','て-forma':'て形'};
+Object.keys(GNJ).forEach(k=>TR(k,GNJ[k]));
+/* prompty, tlačítka a hlášky */
+[['Najdi správný znak','正しい文字を選ぼう','tadashii moji o erabō'],['Jak se to čte?','どう読む？','dō yomu?'],['Co to znamená?','どんな意味？','donna imi?'],['Najdi japonsky','日本語で探そう','nihongo de sagasō'],['Napiš romaji (latinkou)','ローマ字で書こう','rōmaji de kakō'],['Poslouchej a vyber správný znak','聞いて正しい文字を選ぼう'],['Poslouchej a vyber, co slyšíš','聞こえたものを選ぼう'],['Jak se tenhle znak píše v katakaně?','この文字をカタカナで書くと？'],['Jaký znak vznikne?','どの文字になる？'],['Z čeho znak vznikl?','この文字は何から？'],['Napiš čtení výsledného znaku (romaji)','できた文字の読みをローマ字で'],['Který obrázek sedí ke slovu?','この言葉に合う絵は？'],['Který výraz sedí k obrázku?','この絵に合う表現は？'],['Najdi mluvený tvar','話し言葉の形を選ぼう'],['Najdi učebnicový tvar','教科書の形を選ぼう'],['Přepiš celé do latinky','全体をローマ字に'],['Přepiš každý znak zvlášť do latinky','一文字ずつローマ字に'],['Slož větu japonsky','日本語の文を組み立てよう'],['Slož větu japonsky (některé dílky jsou navíc)','日本語の文を組み立てよう（余分なパーツあり）'],['Jaký je tón a smysl?','口調と意味は？'],['Kdo takhle mluví a komu?','誰が誰にこう話す？'],['Přetvoř větu: neformálně (kamarádská řeč)','文を言い換えよう：くだけた形（友達口調）'],
+['Další','次へ','tsugi e'],['Domů','ホーム','hōmu'],['Hrát znovu','もう一度','mō ichido'],['Zpět na znaky','文字に戻る'],['Rozumím, jdeme na to','わかった、始めよう'],['Než začneš: stručné vysvětlení.','始める前に：簡単な説明。'],['Správně je:','正解は：','seikai wa:'],['Hodně chyb v řadě','ミスが続いています'],['☕ Dát si pauzu','☕ 休憩する'],['🎯 Zúžit lekci','🎯 レッスンを絞る'],
+['Tohle kolo ti moc nešlo. Zúžení na menší skupinu nebo jen na chyby ti pomůže, ať se z toho nepřehřeješ.','今回のラウンドは難しかったですね。小さなグループやミスだけに絞ると、疲れすぎずに続けられます。'],
+['Položky, které ti dělají potíže, se budou objevovat častěji. Najdeš je v Tréninku chyb.','苦手な項目は出やすくなります。「ミス特訓」で見つかります。'],
+['Hrát kolo','ラウンドを始める'],['⏱ Time Attack','⏱ タイムアタック'],['👂 Poslech','👂 リスニング'],['📖 Čtení slov','📖 単語読み'],['Vybrat vše','すべて選択'],['Zrušit výběr','選択解除'],['⚡ Rychlý poslech','⚡ 速聴'],['🧠 Pomůcky','🧠 コツ'],['🔄 Projít, co umím','🔄 覚えたものを見直す'],['Vyber znak a uslyšíš ho.','文字を選ぶと発音が聞こえます。'],['Klikni na znak pro výslovnost. Zaškrtni skupiny, které chceš procvičovat.','文字をクリックすると発音が聞こえます。練習したいグループにチェックを入れてください。'],
+['🧠 Jak si to zapamatovat','🧠 覚え方','oboekata'],['🆕 Nový znak: nápověda jen poprvé','🆕 新しい文字：ヒントは初回のみ'],
+['Pomůcky k zapamatování','覚えるコツ'],['Každý znak má obrázek. Klikni na kartu: znak se promění v obrázek a přehraje se výslovnost.','どの文字にも絵があります。カードをクリックすると、文字が絵に変わり発音が流れます。'],['Zrádní dvojníci vedle sebe','紛らわしい文字を並べて'],
+['Prázdné.','空です。','kara desu'],['Prázdné. Co v lekcích chybí, si sem můžeš uložit, ať to příště nezapomeneš přidat.','空です。レッスンにないものをここに保存しておけば、追加を忘れません。'],
+['Chyby a chybějící slova se ukládají v tomhle prohlížeči. Pak je jedním klikem exportuješ.','ミスや足りない単語はこのブラウザに保存され、ワンクリックで書き出せます。'],['Prázdné. Při učení klepni na 🐞 nahoře a aktuální otázka se uloží sem.','空です。学習中に上の🐞を押すと、今の問題がここに保存されます。'],['📤 Export','📤 書き出し'],['🔎 Zkontrolovat vložený seznam','🔎 貼り付けたリストをチェック'],['Odeslat jako GitHub issue (každá kategorie zvlášť):','GitHub issueとして送信（カテゴリごと）：'],['Nic k odeslání.','送るものがありません。'],['Vlož export nebo seznam po řádcích. Ukáže, co v lekcích chybí.','書き出しまたは行ごとのリストを貼り付けてください。レッスンにないものを表示します。'],['Stáhnout .json','.jsonをダウンロード'],['Sdílet…','共有…'],['Odvoď znak, nebifluj.','']].forEach(a=>{if(a[1])TR(...a)});
+/* vzory */
+const TITJ={'Nováček':'新人','Žák':'生徒','Student':'学生','Genin':'下忍','Chunin':'中忍','Jonin':'上忍','Sensei':'先生','Hokage':'火影'};
+const PRJ={'Opakování':'復習','Oprav chyby':'間違い直し','Doučit':'補習','Teď':'今'};
+const uiRest=s=>{if(WNJ[s])return WNJ[s][0];const i=s.indexOf(', ');if(i>0&&WNJ[s.slice(0,i)])return WNJ[s.slice(0,i)][0]+'、'+(GNJ[s.slice(i+2)]||s.slice(i+2));return s};
+const UIPL=(re,f)=>UIPAT.unshift([re,m=>{const r=f(m);return r&&[r,'']}]);
+UIPL(/^Lv (\d+) · (.*)$/,m=>TITJ[m[2]]&&`Lv ${m[1]} · ${TITJ[m[2]]}`);
+UIPL(/^(.+) · (\d+) %$/,m=>WNJ[m[1]]&&`${WNJ[m[1]][0]} · ${m[2]} %`);
+UIPL(/^(Opakování|Oprav chyby|Doučit|Teď): (.*)$/,m=>PRJ[m[1]]+': '+uiRest(m[2]));
+UIPL(/^Zrádní dvojníci: (.*)$/,m=>'紛らわしい文字: '+m[1]);
+UIPL(/^Kanji \(volitelně, zvlášť\): (.*)$/,m=>'漢字（任意・別枠）: '+(GNJ[m[1]]||m[1]));
+UIPL(/^Udrž sérii (\d+) dní$/,m=>`${m[1]}日連続を守ろう`);
+UIPL(/^🔥 série (\d+)$/,m=>`🔥 ${m[1]}連続`);
+UIPL(/^(\d+) s · ×(\d+) · (\d+)$/,m=>`${m[1]}秒 · ×${m[2]} · ${m[3]}`);
+UIPL(/^Správně! ×(\d+) · \+(\d+) XP$/,m=>`正解！ ×${m[1]} · +${m[2]} XP`);
+UIPL(/^Správně (\d+) z (\d+)[ ·.]+\+(\d+) XP$/,m=>`${m[2]}問中${m[1]}問正解 · +${m[3]} XP`);
+UIPL(/^−3 s\. Správně je:$/,()=>'−3秒。正解は：');
+UIPL(/^🛠 Trénink chyb \((\d+)\)$/,m=>`🛠 ミス特訓 (${m[1]})`);
+UIPL(/^🔁 Opakování \((\d+)\)$/,m=>`🔁 復習 (${m[1]})`);
+UIPL(/^K přidání \((\d+)\)$/,m=>`追加候補 (${m[1]})`);
+UIPL(/^🐞 Hlášení chyb \((\d+)\)$/,m=>`🐞 エラー報告 (${m[1]})`);
+UIPL(/^➕ Návrhy k přidání \((\d+)\)$/,m=>`➕ 追加の提案 (${m[1]})`);
+UIPL(/^(🐛 Bug|🌐 Chyba překladu|📝 Jiné|💡 Návrh na lekce) \((\d+)\)$/,m=>DM.has(m[1])&&`${DM.get(m[1])[1]} (${m[2]})`);
+UIPL(/^Exportuje (\d+) hlášení a (\d+) návrhů, které v lekcích opravdu chybí\.$/,m=>`${m[1]}件の報告と、レッスンに本当にない${m[2]}件の提案を書き出します。`);
+UIPL(/^Co odpovíš\? (\(.*\))$/,m=>'返事は？ '+m[1]);
+UIPL(/^Doplň chybějící část: (.*)$/,m=>'足りない部分を補おう：'+m[1]);
+UIPL(/^Scéna: (.*) Co tím postava myslí\?$/,m=>'シーン：'+m[1]+' 登場人物は何を言いたい？');
+UIPL(/^Poslední odpovědi ti nejdou \((\d+) % správně\) a učíš se už (\d+) min\. Při únavě se chyby jen hromadí\. Dej si krátkou pauzu a potom zkus menší dávku\.$/,m=>`最近の正答率は${m[1]}%、学習${m[2]}分です。疲れるとミスが増えます。少し休んでから、量を減らしてみましょう。`);
+UIPL(/^Proč: (\d+) položek už přeskočilo svůj čas opakování\. Teď je oprášit je nejlevnější\.$/,m=>`理由：${m[1]}個が復習のタイミングを過ぎています。今が一番楽に思い出せます。`);
+UIPL(/^Proč: (\d+)× ses spletl u podobných znaků\. Soustředěné kolo na chyby to srovná nejrychleji\.$/,m=>`理由：似た文字を${m[1]}回間違えました。ミスに集中したラウンドが最短です。`);
+UIPL(/^Proč: (\d+) položek ti dělá potíže\.$/,m=>`理由：${m[1]}個の項目が苦手です。`);
+UIPL(/^Proč: poslech (\d+) %(?:, čtení (\d+) %)?\. Bez ucha anime nerozluštíš\.$/,m=>`理由：リスニング${m[1]}%${m[2]?`、読み${m[2]}%`:''}。耳がないとアニメは聞き取れません。`);
+UIPL(/^Proč: výběr z možností (\d+) %, psaní (\d+) %\. Zkus kola jen s psaním romaji\.$/,m=>`理由：選択式${m[1]}%、入力${m[2]}%。ローマ字入力だけのラウンドを試しましょう。`);
+UIPL(/^Proč: z japonštiny (\d+) %, do japonštiny (\d+) %\. Procvič vybavování znaků\.$/,m=>`理由：日本語から${m[1]}%、日本語へ${m[2]}%。文字を思い出す練習をしましょう。`);
+UIPL(/^Proč: z posledních (\d+) odpovědí jsi trefil (\d+) %\. Hraj jednu malou skupinu dokola\.$/,m=>`理由：直近${m[1]}問の正答率は${m[2]}%。小さなグループを繰り返しましょう。`);
+UIPL(/^Proč: (\d+) % za posledních (\d+)\. Zkus Time Attack nebo se posuň dál\.$/,m=>`理由：直近${m[2]}問で${m[1]}%。タイムアタックか次へ進みましょう。`);
+UIPL(/^Proč: jsi už dál, ale tady máš (\d+) %\. Pevný základ usnadní další kroky\.$/,m=>`理由：先に進んでいますが、ここは${m[1]}%です。基礎が固まれば次が楽になります。`);
+UIPL(/^Proč: je to tvoje aktuální etapa \((\d+) %\)\.$/,m=>`理由：今のステージです（${m[1]} %）。`);
+TR('Proč: dnes jsi ještě nehrál. Stačí jedno kolo.','理由：今日はまだ遊んでいません。1ラウンドで十分です。');
+TR('Proč: samostatná větev na změnu, když chceš.','理由：気分転換にいつでも選べる独立した枠です。');
+TR('Všechno máš zvládnuté. Pokoř svůj rekord.','全部マスター済み。記録に挑戦しよう。');
+const UIPH={'Popiš chybu…':'エラーを説明…','Japonsky (水, みず)':'日本語（水、みず）','Česky (voda)':'チェコ語（voda）','Vlož sem…':'ここに貼り付け…'};
+/* nový lk: stejné jako dřív + pokračování při null, přípona série, popisy světů u .sub */
+function lk(t,p){if(DM.has(t)){const d=DM.get(t);return[d[1],d[2]]}
+ for(const x of UIPAT){const m=x[0].exec(t);if(m){const r=x[1](m);if(r)return r}}
+ const sm=/^(.*\S)\s+🔥 série (\d+)$/.exec(t);if(sm){const r=lk(sm[1],p);if(r)return[r[0]+` 🔥 ${sm[2]}連続`,r[1]]}
+ if(p&&p.closest&&p.closest('.sub')){
+  if(t.startsWith('Sensei: ')){let r=t;UISP.forEach(([c,j])=>r=r.split(c).join(j));if(r!==t)return[r,'']}
+  for(const d of Object.keys(WDJ)){if(t.startsWith(d+' ')){const rs=t.slice(d.length+1);const j=DM.get(rs);return[WDJ[d]+(j?' '+j[1]:' '+rs),'']}}}
+ return null}
+function trAll(){obs.disconnect();try{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(trNode);
+ document.querySelectorAll('[placeholder]').forEach(i=>{const c=i.dataset.phcs||i.getAttribute('placeholder');if(UIPH[c]){i.dataset.phcs=c;i.setAttribute('placeholder',UIPH[c])}})}finally{obsOn()}}
+function trRevert(){obs.disconnect();document.querySelectorAll('.ui-ja').forEach(s=>s.replaceWith(document.createTextNode(s.dataset.cs)));document.querySelectorAll('[data-phcs]').forEach(i=>{i.setAttribute('placeholder',i.dataset.phcs);delete i.dataset.phcs});obsOn()}
+if(S.lang==='ja')trAll();
+</script>
+<script>
+/* ===== v20: doplnění překladu (Přepis, obrázky) + posun nahoru při změně obrazovky ===== */
+[['🎲 Mix','🎲 ミックス','mikkusu'],['🔤 Po znacích','🔤 文字ごと','moji goto'],['✍️ Celek','✍️ 全体','zentai'],['↩ Latinka → kana','↩ ローマ字 → かな','rōmaji → kana'],['🔊 Poslech → kana','🔊 リスニング → かな','risuningu → kana'],['🧩 Domysli neznámé znaky','🧩 知らない文字を推理','shiranai moji o suiri'],['🖼 Hrát kolo','🖼 ラウンドを始める'],['🖼 Rozumění obrázkem','🖼 絵で理解','e de rikai'],['ℹ️ Vysvětlení','ℹ️ 説明','setsumei'],
+['Kanji','漢字','kanji'],['Anime','アニメ','anime'],['Ty','あなた','anata'],
+['Napiš kanou: vyber znaky ve správném pořadí (některé jsou navíc)','かなで書こう：正しい順に文字を選ぼう（余分な文字あり）'],['⌫ zpět','⌫ 戻す'],
+['Vybral jsi víc znaků, než slovo má.','単語より多く文字を選びました。'],['Skvělé kolo!','すばらしいラウンド！'],['Přepis hotový','文字起こし完了'],['Nejčastější chyby','よくあるミス'],['Pravidlo najdeš v pomůckách.','ルールは「コツ」にあります。'],['Žádné chyby, znaky opravdu čteš.','ミスなし。本当に文字が読めています。'],['Zpět na Přepis','文字起こしに戻る'],
+['Tady zatím nic takového není.','今のところ該当するものはありません。'],['Vyber aspoň jednu skupinu','グループを1つ以上選んでください'],['Teď nemáš slovo, kde by chybělo jen pár znaků. Nejdřív se uč znaky.','今は数文字だけ足りない単語がありません。まず文字を覚えましょう。'],
+['Poslouchej a poskládej slovo z kany. Některé znaky jsou navíc.','聞いて、かなで単語を組み立てよう。余分な文字もあります。'],['🔊 Přehrát','🔊 再生'],['🐢 Pomalu','🐢 ゆっくり'],
+['Znáš jen část znaků. Latinkou jsou ty, které umíš, kanou ty nové. Z významu odvoď celé slovo a napiš ho latinkou.','知っている文字だけ。ローマ字は覚えた文字、かなは新しい文字です。意味から単語全体を推理し、ローマ字で書こう。'],['Nové znaky z tohoto slova','この単語の新しい文字'],
+['☕ Pauza','☕ 休憩'],['Vstaň, napij se, protáhni se a nedívej se chvíli na obrazovku. Co ses naučil, se mezitím usadí.','立って、水を飲んで、体を伸ばし、少し画面から目を離しましょう。学んだことはその間に定着します。'],['Jít domů','ホームへ'],['Hotovo, můžeš pokračovat','OK、続けられます']].forEach(a=>TR(...a));
+UIPL(/^Perfektní! (.*)$/,m=>'パーフェクト！ '+m[1]);
+UIPL(/^Level up! Lv (\d+)$/,m=>`レベルアップ！ Lv ${m[1]}`);
+UIPL(/^🔥 (\d+) v řadě bez chyby!$/,m=>`🔥 ノーミス${m[1]}連続！`);
+UIPL(/^🛠 Chyby \((\d+)\)$/,m=>`🛠 ミス (${m[1]})`);
+/* po změně obrazovky vždy nahoru (domů jen když přicházíš z jiné obrazovky) */
+['openW','start','mnem','srch','rep'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){const r=f.apply(this,arguments);window.scrollTo(0,0);return r}});
+{const h=home;home=function(){const was=!!document.querySelector('.hero');h.apply(this,arguments);if(!was)window.scrollTo(0,0)}}
+if(S.lang==='ja')trAll();
+</script>
+<script>
+/* ===== v21: Time Attack rekord, karty Senseie (odvozené znaky, projít, obrázky) ===== */
+UIPL(/^⏱ Time Attack · rekord (\d+)$/,m=>`⏱ タイムアタック · 記録 ${m[1]}`);
+UIPL(/^Odvozené znaky: (.*)$/,m=>'派生文字: '+(GNJ[m[1]]||m[1]));
+UIPL(/^Projít si, co už umíš: (.*)$/,m=>'覚えたものを見直そう: '+uiRest(m[1]));
+UIPL(/^Rozumění bez překladu: (.*)$/,m=>'翻訳なしで理解: '+uiRest(m[1]));
+UIPL(/^Proč: základní znaky u (\d+) odvozenin už umíš, odvozeniny ještě ne\. Stačí změnit tvar nebo přidat čárku\.$/,m=>`理由：${m[1]}個の派生文字について、基本の文字はもう知っています。形を変えたり濁点を足すだけです。`);
+UIPL(/^Proč: (\d+) položek máš zvládnutých a naposledy jsi je procházel (dlouho|dnes|před (\d+) dny)\. Rychlý přehled drží znalosti\.$/,m=>`理由：マスター済み${m[1]}個を最後に見直したのは${m[2]==='dnes'?'今日':m[2]==='dlouho'?'ずいぶん前':m[3]+'日前'}です。さっと見直すと知識が保てます。`);
+UIPL(/^Proč: znáš (\d+) slov s obrázkem\. Zkus je spojit s obrazem přímo, bez češtiny\.$/,m=>`理由：絵のある単語を${m[1]}個知っています。チェコ語を挟まず、絵と直接結びつけてみましょう。`);
+UIPL(/^Skóre (\d+) · rekord (\d+) · správně (\d+)$/,m=>`スコア ${m[1]} · 記録 ${m[2]} · 正解 ${m[3]}`);
+TR('Nový rekord!','新記録！');TR('Čas vypršel','時間切れ');
+if(S.lang==='ja')trAll();
+</script>
 </body>
 </html>
