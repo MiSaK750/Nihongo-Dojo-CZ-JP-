@@ -1550,5 +1550,88 @@ function ctxHints(){
 const _tp22=tagPmk;tagPmk=function(){_tp22();ctxHints()};
 ctxHints();
 </script>
+<script>
+/* ===== v23: TTS fix, pomalý poslech, klikací slova, Přepis (domysli + výběr znaků), mix lekce, pestřejší doporučování ===== */
+{const s=document.createElement('style');s.textContent=`
+.qbig.spk{cursor:pointer}.qbig.spk::after{content:' 🔊';font-size:.45em;opacity:.55}
+.slowb{margin:0 auto 10px;display:block}
+.cpk{font-size:1.35rem;padding:6px 10px;border-radius:10px;background:#ffffff1f;color:inherit;min-width:44px}
+.cpk.on{background:var(--kin);color:var(--sumi);font-weight:700}
+#trg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#trsel{margin:12px 0}#trsel summary{cursor:pointer;font-weight:700;padding:8px 0}
+#ttswarn{position:fixed;left:10px;right:10px;bottom:10px;z-index:50;background:#fff3c9;color:var(--sumi);border-left:5px solid var(--kin);border-radius:12px;padding:12px 14px;line-height:1.4;box-shadow:0 8px 24px #0008;max-width:560px;margin:0 auto}
+#ttswarn .row{justify-content:flex-start;margin-top:8px}#ttswarn .ghost{background:#1b1b2a14;color:var(--sumi)}`;document.head.appendChild(s)}
+/* --- 1) spolehlivé TTS --- */
+let VX=[],_ttsFail=0,_ttsWarned=false,_ttsUnl=false;
+const ttsOK=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+function loadVX(){try{VX=speechSynthesis.getVoices()||[]}catch(e){VX=[]}}
+function jaVoice(){const j=VX.filter(v=>/^ja([-_]|$)/i.test(v.lang)||/japan|日本/i.test(v.name));return j.find(v=>v.localService)||j[0]||null}
+if(ttsOK()){loadVX();try{speechSynthesis.addEventListener('voiceschanged',loadVX)}catch(e){speechSynthesis.onvoiceschanged=loadVX}
+ const unl=()=>{if(_ttsUnl)return;_ttsUnl=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}loadVX()};
+ ['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,unl,{once:true,passive:true}))}
+function ttsWarn(why){if(_ttsWarned)return;_ttsWarned=true;
+ const msg=!ttsOK()?'Tenhle prohlížeč neumí předčítání. Zkus Chrome, Edge nebo Safari.':!VX.length?'Prohlížeč zatím nenabízí žádné hlasy. Někdy se načtou až po chvilce, zkus to znovu. Pokud ne, zapni v systému převod textu na řeč.':!jaVoice()?'Tvoje zařízení nemá japonský hlas, proto zvuk mlčí nebo čte divně. Android: Nastavení → Systém → Jazyky → Převod textu na řeč → Google → Nainstalovat hlasová data → japonština. Windows: Nastavení → Čas a jazyk → Řeč → Přidat hlasy → japonština. iPhone: Nastavení → Zpřístupnění → Mluvený obsah → Hlasy → japonština.':'Zvuk se nespustil. Zkontroluj hlasitost a ztlumení, klepni na stránku a zkus to znovu.';
+ const d=document.createElement('div');d.id='ttswarn';d.innerHTML=`<b>🔇 Zvuk nejde přehrát</b><br>${msg}<div class="row"><button class="ghost" id="ttsr">Zkusit znovu</button><button class="ghost" id="ttsx">✕</button></div>`;document.body.appendChild(d);
+ $('#ttsx').onclick=()=>d.remove();$('#ttsr').onclick=()=>{_ttsWarned=false;_ttsFail=0;d.remove();loadVX();speak('こんにちは')}}
+function ttsFail(){_ttsFail++;if(_ttsFail>=2)ttsWarn()}
+speak=function(t,rate){if(!S.snd)return;if(!ttsOK()){ttsWarn();return}
+ let x=String(t);x=(typeof KR!=='undefined'&&KR[x])||x;x=x.replace(/[\u4e00-\u9fff々]+\[([^\]]+)\]/g,'$1');if(!x.trim())return;
+ if(!VX.length)loadVX();if(VX.length&&!jaVoice())ttsWarn();
+ try{const ss=speechSynthesis,busy=ss.speaking||ss.pending;if(busy)ss.cancel();if(ss.paused)ss.resume();
+  const go=()=>{const u=new SpeechSynthesisUtterance(x),v=jaVoice();u.lang='ja-JP';if(v)u.voice=v;u.rate=rate||RATE;let st=0;u.onstart=()=>{st=1;_ttsFail=0};u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')ttsFail()};ss.speak(u);setTimeout(()=>{if(!st&&!ss.speaking&&!ss.pending)ttsFail()},2500)};
+  busy?setTimeout(go,60):go()}catch(e){ttsFail()}};
+/* --- 2) pomalý poslech, 3) klikací slova v zadání --- */
+function slowBtn(){document.querySelectorAll('.qbig[aria-label="Přehrát znovu"]').forEach(b=>{if(b.nextElementSibling&&b.nextElementSibling.classList.contains('slowb'))return;const s=document.createElement('button');s.className='ghost slowb';s.textContent='🐢 Pomalu';s.onclick=()=>{if(G&&G.q&&G.q.it)speak(G.q.it.q,.5)};b.after(s)})}
+const SPKW=new Set(['words','anime','vocab','slang','spoken','mood','level','dlg','scene','talk','mix']);
+function spkMark(){if(!G||G.over||!G.q||!SPKW.has(G.k)||G.q.kd==='listen')return;const pr=(document.querySelector('.qcard .pr')||{}).textContent||'';if(/čte|romaji|latinkou/i.test(pr))return;
+ document.querySelectorAll('.qcard .qbig:not(.spk)').forEach(q=>{if(/[\u3040-\u30ff\u4e00-\u9fff]/.test(q.textContent)&&q.tagName!=='BUTTON')q.classList.add('spk')})}
+const plain=el=>{const c=el.cloneNode(true);c.querySelectorAll('rt,rp').forEach(x=>x.remove());return c.textContent.trim()};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.qbig.spk');if(!t)return;let s=plain(t);const el=e.target;if(el!==t&&t.contains(el)){const p=plain(el);if(p&&/[\u3040-\u30ff\u4e00-\u9fff]/.test(p)&&p.length<s.length)s=p}speak(s)});
+/* --- 4) Domysli: uznat i samotný japonský znak --- */
+const _tc23=trnCheck;trnCheck=function(){if(T&&T.ded&&!T.done){const el=$('#ti');if(el&&/[\u3040-\u30ff]/.test(el.value)){const un=T.U.filter(unk),v=el.value,only=v.replace(/[\s・、。]/g,'')===un.map(u=>u.c).join('');let s=v;if(only)s=T.U.map(u=>u.o[0]).join('');else un.forEach(u=>{s=s.replace(u.c,u.o[0])});el.value=s}}_tc23()};
+const _td23=trnDraw;trnDraw=function(){_td23();if(T&&T.ded){const p=document.querySelector('.qcard .pr');if(p)p.insertAdjacentHTML('afterend','<div class="ctxh">✍️ Stačí napsat celé slovo latinkou, nebo jen červený znak japonsky (např. は).</div>')}};
+/* --- 5) Přepis: výběr vlastních znaků --- */
+const trSelArr=()=>S.trSel=S.trSel||[];
+function trChars(){const a=[],seen=new Set();['hira','kata'].forEach(k=>W[k].items.forEach(i=>{if([...i.q].length===1&&!seen.has(i.q)){seen.add(i.q);a.push({c:i.q,m:S.m[i.id]||0})}}));[...'っゃゅょッャュョー'].forEach(c=>{if(!seen.has(c)){seen.add(c);a.push({c,m:0})}});return a}
+function trSelPool(){const sel=new Set(trSelArr());return W.trans.items.filter(it=>[...it.tk.join('')].every(ch=>sel.has(ch)||/[\s。、！？…]/.test(ch)))}
+function trTog(c){const a=trSelArr(),i=a.indexOf(c);if(i<0)a.push(c);else a.splice(i,1);save();trUpd()}
+function trSet(mode){const cs=trChars();S.trSel=mode==='all'?cs.map(x=>x.c):mode==='known'?cs.filter(x=>x.m>=3).map(x=>x.c):[];save();trUpd()}
+function trUpd(){const g=$('#trg');if(!g)return;const sel=new Set(trSelArr());g.querySelectorAll('.cpk').forEach(b=>b.classList.toggle('on',sel.has(b.dataset.c)));$('#trsum').textContent=`🎯 Vlastní výběr znaků (${sel.size||'vypnuto'})`;$('#trcnt').textContent=sel.size?`Slov, která jde z výběru složit: ${trSelPool().length}`:'Když nic nevybereš, použijí se skupiny nahoře.'}
+function trPanel(){const t=$('.tools');if(!t||$('#trsel'))return;t.insertAdjacentHTML('afterend',`<details id="trsel"><summary id="trsum"></summary><p class="sub" style="margin:0">Vyber znaky, které chceš procvičovat. Dostaneš jen slova složená z nich, takže nedostaneš chybu kvůli znaku, kterým si nejsi jistý.</p><div id="trg">${trChars().map(x=>`<button class="cpk jp" data-c="${x.c}" onclick="trTog('${x.c}')">${x.c}</button>`).join('')}</div><div class="row" style="justify-content:flex-start"><button class="ghost" onclick="trSet('known')">✅ Co už umím</button><button class="ghost" onclick="trSet('all')">Vybrat vše</button><button class="ghost" onclick="trSet('none')">Zrušit výběr</button></div><p class="sub" id="trcnt"></p></details>`);trUpd()}
+const _ow23=openW;openW=function(k){_ow23.apply(this,arguments);if(k==='trans')trPanel()};
+const _st23=start;start=function(k,mode,focus){if(k==='trans'&&trSelArr().length&&!['weak','review','known'].includes(mode)){const p=trSelPool();if(!p.length)return toast('Z vybraných znaků zatím nejde složit žádné slovo. Přidej další znaky.');window.scrollTo(0,0);return trnStart(['celek','znaky','mix','rev','poslech','ded'].includes(mode)?mode:'mix',p)}return _st23.apply(this,arguments)};
+/* --- 6) mix lekce přes více světů --- */
+const knownCh=()=>new Set([...W.hira.items,...W.kata.items].filter(i=>[...i.q].length===1&&(S.m[i.id]||0)>=2).map(i=>i.q));
+const xrd=it=>String(it.q).replace(/[\u4e00-\u9fff々]+\[([^\]]+)\]/g,'$1');
+function mixBuild(keys){const kn=knownCh(),ok=ch=>kn.has(ch)||/[\sー・、。！？!?…]/.test(ch),by={};
+ keys.forEach(k=>{const w=W[k];if(!w)return;w.items.forEach(it=>{const r=xrd(it);if(!r||/[\u4e00-\u9fff]/.test(r))return;const kana=k==='hira'||k==='kata';if(kana?([...it.q].length===1&&kn.has(it.q)):[...r].every(ok))(by[k]=by[k]||[]).push({...it,g:0,_w:k})})});
+ return Object.values(by).filter(a=>a.length>=4).flat()}
+function startMix(keys,mode,title){const items=mixBuild(keys);if(items.length<8)return toast('Zatím nemáš dost naučených znaků na tenhle mix.');
+ Object.defineProperty(W,'mix',{value:{name:title||'Mix lekce',ic:'🔀',desc:'',groups:['Mix'],items,mix:1},configurable:true,writable:true,enumerable:false});sels.mix=new Set([0]);start('mix',mode||'std')}
+const _ds23=ds;ds=function(it){if(!G||!G.w||!G.w.mix)return _ds23(it);const w=G.w,all=w.items;w.items=all.filter(x=>x._w===it._w);try{return _ds23(it)}finally{w.items=all}};
+function mixCards(){const n=knownCh().size,L=[];if(n<5)return L;
+ const wl=mixBuild(['vocab','words','anime']).length,kl=mixBuild(['hira','kata','vocab','words']).length;
+ if(wl>=8)L.push({p:66,t:'👂 Poslech slov ze znaků, které umíš',d:`Proč: znáš ${n} znaků, takže už jde slyšet slova složená jen z nich. Ucho a oko se podepřou navzájem.`,f:"startMix(['vocab','words','anime'],'listen','Poslech slov')"});
+ if(kl>=8)L.push({p:62,t:'🔀 Znaky + slova z nich',d:`Proč: už znáš ${n} znaků. Slova z nich ti je ukotví, jeden znak se napojí na druhý.`,f:"startMix(['hira','kata','vocab','words'],'std','Znaky + slova')"});
+ if(n>=12&&mixBuild(['hira','kata','vocab','words','anime']).length>=16)L.push({p:58,t:'🔀 Mix napříč: znaky, slova, anime',d:'Proč: změna bývá lepší než drtit pořád to samé. Střídání úloh drží pozornost.',f:"startMix(['hira','kata','vocab','words','anime'],'std','Mix napříč')"});return L}
+/* --- 7) pestřejší doporučování --- */
+const hh=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+function variety(L){const rh=S.rh||[],day=new Date().toDateString();
+ L.forEach(c=>{const w=(/'(\w+)'/.exec(c.f)||[])[1],same=rh.filter(x=>x.k===c.f).length,sw=rh.filter(x=>x.w===w&&w).length;c.adj=c.p-Math.min(30,same*12)-Math.min(12,sw*3)+(hh(c.f+day)%7)});
+ return L.sort((a,b)=>b.adj-a.adj).slice(0,5)}
+const _ls23=lessons;lessons=function(){const L=_ls23();mixCards().forEach(c=>{if(!L.some(x=>x.f===c.f))L.push(c)});return variety(L)};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.lsn');if(!b)return;const f=b.getAttribute('onclick')||'';S.rh=(S.rh||[]).concat({k:f,w:(/'(\w+)'/.exec(f)||[])[1]||'',ts:Date.now()}).slice(-14);save()},true);
+/* únava: nabídnout jinou lekci */
+function altLesson(k){const c=lessons().filter(x=>!x.f.includes(`'${k}'`));if(!c.length)return toast('Zkus si dát pauzu.');const x=c[Math.floor(Math.random()*Math.min(3,c.length))];new Function(x.f)()}
+const _ae23=adviseEnd;adviseEnd=function(k,bad){_ae23(k,bad);const r=document.querySelector('.adv .row');if(r&&!r.querySelector('.alt'))r.insertAdjacentHTML('beforeend',`<button class="ghost alt" onclick="altLesson('${k}')">🔀 Zkusit jinou lekci</button>`)};
+/* hooky v pozorovateli + překlady */
+const _tp23=tagPmk;tagPmk=function(){_tp23();slowBtn();spkMark()};
+[['🔀 Zkusit jinou lekci','🔀 別のレッスンを試す'],['✅ Co už umím','✅ 覚えた文字'],['👂 Poslech slov ze znaků, které umíš','👂 知っている文字の単語を聞く'],['🔀 Znaky + slova z nich','🔀 文字＋その文字の単語'],['🔀 Mix napříč: znaky, slova, anime','🔀 総合ミックス：文字・単語・アニメ'],['✍️ Stačí napsat celé slovo latinkou, nebo jen červený znak japonsky (např. は).','✍️ 単語全体をローマ字で、または赤い文字だけを日本語で書けばOK（例：は）。'],['Když nic nevybereš, použijí se skupiny nahoře.','何も選ばなければ、上のグループが使われます。'],['Vyber znaky, které chceš procvičovat. Dostaneš jen slova složená z nich, takže nedostaneš chybu kvůli znaku, kterým si nejsi jistý.','練習したい文字を選びます。その文字だけでできた単語が出るので、自信のない文字のせいで間違えることはありません。'],['Proč: změna bývá lepší než drtit pořád to samé. Střídání úloh drží pozornost.','理由：同じことの繰り返しより変化があるほうが続きます。課題を入れ替えると集中力が保てます。']].forEach(a=>TR(...a));
+UIPL(/^Proč: znáš (\d+) znaků, takže už jde slyšet slova složená jen z nich\. Ucho a oko se podepřou navzájem\.$/,m=>`理由：${m[1]}個の文字を知っているので、その文字だけの単語が聞けます。耳と目が支え合います。`);
+UIPL(/^Proč: už znáš (\d+) znaků\. Slova z nich ti je ukotví, jeden znak se napojí na druhý\.$/,m=>`理由：すでに${m[1]}個の文字を知っています。それらの単語で定着し、文字同士がつながります。`);
+UIPL(/^🎯 Vlastní výběr znaků \((.*)\)$/,m=>`🎯 文字を自分で選ぶ (${m[1]==='vypnuto'?'オフ':m[1]})`);
+UIPL(/^Slov, která jde z výběru složit: (\d+)$/,m=>`選んだ文字でできる単語：${m[1]}個`);
+home();
+</script>
 </body>
 </html>
