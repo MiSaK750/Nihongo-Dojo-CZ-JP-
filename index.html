@@ -1633,5 +1633,104 @@ UIPL(/^🎯 Vlastní výběr znaků \((.*)\)$/,m=>`🎯 文字を自分で選ぶ
 UIPL(/^Slov, která jde z výběru složit: (\d+)$/,m=>`選んだ文字でできる単語：${m[1]}個`);
 home();
 </script>
+<style>
+.mt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;max-width:640px;margin-left:auto;margin-right:auto}
+.mt>div{display:flex;flex-direction:column;gap:10px}
+.opt.mtt{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 6px;font-size:1.1rem;line-height:1.2;word-break:break-word}
+.opt.mtt small{font-size:.72rem;color:#6a6a80}.opt.mtt svg{width:52px;height:52px}
+.opt.mtt.sel{border-color:var(--hanko);background:#ffe9c7;transform:translateY(-2px)}
+.opt.mtt.done{background:var(--matcha);border-color:#3f8f63;color:#0d2a1a;opacity:.4;pointer-events:none}
+</style>
+<script>
+/* ===== v24: spojovačky ===== */
+let MT=null;
+const mtOK=it=>{const r=xrd(it);return!!r&&!/[\u4e00-\u9fff\[]/.test(r)};
+function mtWords(){const kn=knownCh(),ok=c=>kn.has(c)||/[\sー・、。！？!?…]/.test(c);let a=mixBuild(['vocab','words','anime']);
+ if(a.length<8){const s=new Set(a.map(x=>x.id));['vocab','words'].forEach(k=>W[k].items.forEach(i=>{if(!s.has(i.id)&&mtOK(i))a.push({...i,_w:k})}))}
+ return a.filter(i=>String(i.a).length<=30).map(i=>{const jp=xrd(i);return{id:i.id,jp,cz:i.a,ro:i.r,em:emo(i),hint:[...jp].every(ok)?'':i.r}})}
+function mtLetters(){const kn=knownCh(),one=i=>[...i.q].length===1,a=[];
+ ['hira','kata'].forEach(k=>W[k].items.forEach(i=>{if(one(i)&&kn.has(i.q))a.push({id:i.id,jp:i.q,ro:i.r})}));
+ if(a.length<8){const s=new Set(a.map(x=>x.id));W.hira.items.filter(i=>one(i)&&!s.has(i.id)).sort((x,y)=>x.g-y.g).slice(0,8-a.length).forEach(i=>a.push({id:i.id,jp:i.q,ro:i.r}))}
+ return a}
+const MTK={jp:x=>x.jp,cz:x=>x.cz,ro:x=>x.ro,em:x=>x.em};
+const MTV={
+ wt:{a:'jp',b:'cz',pool:mtWords,p:['Spoj slovo s překladem','Spoj překlad se slovem']},
+ wi:{a:'jp',b:'em',pool:()=>mtWords().filter(x=>x.em),p:['Spoj slovo s obrázkem','Spoj obrázek se slovem']},
+ lr:{a:'jp',b:'ro',pool:mtLetters,p:['Spoj znak s přepisem','Spoj přepis se znakem']},
+ wr:{a:'jp',b:'ro',pool:mtWords,p:['Spoj slovo s přepisem','Spoj přepis se slovem']}};
+const MTA=['wt','wi','lr','wr'];
+const MTC={
+ wt:{t:'🔗 Spojovačka: slova + překlad',d:'Spoj japonské slovo s českým významem.',v:[['wt',0]]},
+ wi:{t:'🖼 Spojovačka: slova + obrázek',d:'Spoj slovo s obrázkem, bez češtiny.',v:[['wi',0]]},
+ lr:{t:'あ Spojovačka: písmena + přepis',d:'Spoj hiraganu a katakanu s latinkou.',v:[['lr',0]]},
+ wr:{t:'📖 Spojovačka: slova + přepis',d:'Spoj japonské slovo s jeho zápisem latinkou.',v:[['wr',0]]},
+ rv:{t:'🔄 Spojovačka: všechno naopak',d:'Totéž co výše, ale z překladu, obrázku a přepisu hledáš japonsky.',v:MTA.map(k=>[k,1])},
+ all:{t:'🎲 Spojovačka: všechno dohromady',d:'Všechny čtyři typy v obou směrech v jednom kole.',v:[...MTA.map(k=>[k,0]),...MTA.map(k=>[k,1])]}};
+const MTT={jp:(x,v)=>{const n=[...x.jp].length;return`<span class="jp" style="font-size:${n>6?'1.1rem':n>4?'1.4rem':'1.8rem'}">${x.jp}</span>${x.hint&&v.b!=='ro'?`<small>${x.hint}</small>`:''}`},cz:x=>x.cz,ro:x=>`<b>${x.ro}</b>`,em:x=>SV(x.em)};
+function mtMark(id,ok){const m=S.m[id]||0;S.m[id]=ok?(m<4?m+1:m):Math.max(0,m-1);if(ok)delete S.err[id];else S.err[id]=1;S.t[id]=Date.now()}
+function mtXp(g){const b=lvl();S.xp+=g;MT.xp+=g;if(lvl()>b){toast(`Level up! Lv ${lvl()}`);sfx.up()}hud()}
+function mtPick(p,n,kl,kr,u){const s=new Set(),o=[];
+ p.map(x=>({x,w:Math.random()*(6-(S.m[x.id]||0))*(u.has(x.id)?.05:1)})).sort((a,b)=>b.w-a.w).forEach(({x})=>{if(o.length>=n)return;const l=kl(x),r=kr(x);if(!l||!r||s.has('L'+l)||s.has('R'+r))return;s.add('L'+l);s.add('R'+r);o.push(x)});return o}
+function startMatch(code){const c=MTC[code];if(!c)return;if(G&&G.tm)clearInterval(G.tm);G=null;
+ const ok=shuf(c.v.filter(([k])=>MTV[k].pool().length>=4));
+ if(!ok.length)return toast('Zatím nemáš dost položek na tuhle spojovačku.');
+ const boards=c.v.length>1?4:3,seq=[];for(let i=0;i<boards;i++)seq.push(ok[i%ok.length]);
+ MT={code,seq,b:0,boards,mist:0,ok:0,xp:0,combo:0,tot:0,used:new Set(),over:0};mtNew()}
+function mtNew(){const m=MT,[k,rev]=m.seq[m.b],v={...MTV[k],k},ps=mtPick(v.pool(),6,MTK[v.a],MTK[v.b],m.used);
+ if(ps.length<3){m.b++;return m.b>=m.boards?mtEnd():mtNew()}
+ ps.forEach(x=>m.used.add(x.id));m.tot+=ps.length;
+ m.cur={v,rev,ps,L:shuf(ps.map((_,i)=>i)),R:shuf(ps.map((_,i)=>i)),done:new Set(),tried:new Set(),sel:null,mist:0};window.scrollTo(0,0);mtDraw()}
+function mtDraw(){const c=MT.cur;
+ $('#app').innerHTML=`<div class="hud"><button class="ghost" onclick="home()" aria-label="Ukončit">✕</button><div class="bar"><i id="mtp" style="width:0%"></i></div><div class="hearts" id="mth" style="font-size:1rem"></div></div><h2 class="jp" style="text-align:center">${c.v.p[c.rev?1:0]}</h2><p class="sub" style="text-align:center;margin:0 auto 6px">Kolo ${MT.b+1} z ${MT.boards}. Klepni na jednu dlaždici a pak na tu, která k ní patří.</p><div class="mt" id="mtg"></div>`;mtUpd()}
+function mtUpd(){const c=MT.cur,v=c.v,t=c.rev?[v.b,v.a]:[v.a,v.b];
+ const col=s=>c[s?'R':'L'].map(i=>`<button class="opt mtt${c.done.has(i)?' done':''}${c.sel&&c.sel.s===s&&c.sel.i===i?' sel':''}" data-s="${s}" data-i="${i}" onclick="mtTap(${s},${i})">${MTT[t[s]](c.ps[i],v)}</button>`).join('');
+ $('#mtg').innerHTML=`<div>${col(0)}</div><div>${col(1)}</div>`;
+ $('#mtp').style.width=(MT.b+c.done.size/c.ps.length)/MT.boards*100+'%';$('#mth').textContent='✗ '+MT.mist}
+function mtTap(s,i){const m=MT;if(!m||m.over||!m.cur||m.cur.lock)return;const c=m.cur;if(c.done.has(i))return;
+ if(!c.sel||c.sel.s===s){const same=c.sel&&c.sel.i===i;c.sel=same?null:{s,i};if(!same&&s===(c.rev?1:0))speak(c.ps[i].jp);return mtUpd()}
+ const a=c.sel;c.sel=null;
+ if(a.i===i){const x=c.ps[i],f=!c.tried.has(i);c.done.add(i);
+  if(f){mtMark(x.id,true);m.ok++;m.combo++;const d=dd();d.n++;mtXp(5);if(d.n===S.goal&&typeof burst==='function')burst('🎯 Denní cíl splněn! Dnes '+d.n+' správně.')}else{m.combo=0;mtXp(2)}
+  sfx.ok(m.combo);speak(x.jp);save();mtUpd();
+  if(c.done.size===c.ps.length){c.lock=1;if(!c.mist)mtXp(10);setTimeout(()=>{if(MT!==m||m.over)return;m.b++;m.b>=m.boards?mtEnd():mtNew()},750)}
+ }else{m.mist++;c.mist++;m.combo=0;[a.i,i].forEach(j=>{if(!c.tried.has(j)){c.tried.add(j);mtMark(c.ps[j].id,false)}});sfx.bad();save();mtUpd();
+  document.querySelectorAll(`[data-s="${a.s}"][data-i="${a.i}"],[data-s="${s}"][data-i="${i}"]`).forEach(b=>b.classList.add('bad'));
+  setTimeout(()=>document.querySelectorAll('.mtt.bad').forEach(b=>b.classList.remove('bad')),450)}}
+function mtEnd(){const m=MT;if(m.over)return;m.over=1;if(!m.tot){toast('Zatím nemáš dost položek na tuhle spojovačku.');return home()}
+ const today=new Date().toDateString();if(S.last!==today){S.streak=S.last===new Date(Date.now()-864e5).toDateString()?S.streak+1:1;S.last=today}
+ const st=m.mist<=2?3:m.mist<=5?2:1,bonus=st*5;S.xp+=bonus;m.xp+=bonus;save();hud();if(!m.mist&&typeof burst==='function')burst('🔗 Bez jediné chyby!');
+ $('#app').innerHTML=`<div class="res"><h1 class="jp">Spojovačka hotová!</h1><div class="stars" aria-label="${st} z 3 hvězd">${'★'.repeat(st)}<span class="off">${'★'.repeat(3-st)}</span></div><p class="sub" style="margin:0 auto">Hned napoprvé ${m.ok} z ${m.tot} · chyb ${m.mist} · +${m.xp} XP</p><div class="row"><button class="play" onclick="startMatch('${m.code}')">Hrát znovu</button><button class="ghost" onclick="home()">Domů</button></div></div>`}
+/* home: sekce se spojovačkami */
+const _h24=home;home=function(){_h24();const w=$('.worlds');if(!w||$('#mtsec'))return;
+ w.insertAdjacentHTML('beforebegin',`<h2 class="jp" style="margin-bottom:10px">🔗 Spojovačky</h2><div class="lsns" id="mtsec">${Object.keys(MTC).map(k=>`<button class="lsn" onclick="startMatch('${k}')"><b>${MTC[k].t}</b><span>${MTC[k].d}</span></button>`).join('')}</div>`)};
+/* doporučování */
+function matchCards(){const n=knownCh().size,L=[];if(n<5)return L;
+ const f=typeof fatigue==='function'&&fatigue(),ez=f&&f.lvl?10:0,tail=ez?' Jsi unavený, tohle je pohodová změna.':'',
+ wl=mixBuild(['vocab','words','anime']),wn=wl.length,en=wl.filter(emo).length,
+ wk=ks=>ks.reduce((a,k)=>a+W[k].items.filter(i=>S.err[i.id]).length,0),kw=wk(['hira','kata']),ww=wk(['vocab','words','anime']);
+ const add=(p,k,t,d)=>L.push({p:p+ez,t:MTC[k].t,d:'Proč: '+d+tail,f:`startMatch('${k}')`});
+ add(64+Math.min(8,kw*2),'lr',0,`znáš ${n} znaků. Spojovačka je lehký způsob, jak je zpevnit bez psaní.`);
+ if(wn>=8)add(63+Math.min(8,ww*2),'wt',0,`už umíš číst ${wn} slov. Spoj je s významem, ať je poznáš na první pohled.`);
+ if(en>=8)add(60,'wi',0,`${en} tvých slov má obrázek. Obrázek ti dá význam bez češtiny.`);
+ if(wn>=8&&n>=10)add(57,'wr',0,'slovo ti dává smysl, ale potřebuješ ho i přečíst. Spojení se zápisem latinkou cvičí čtení.');
+ if(wn>=8&&n>=12)add(59,'rv',0,'z češtiny, obrázku nebo přepisu vybavit japonské slovo je těžší než naopak. Tak si ho opravdu zafixuješ.');
+ if(wn>=12&&n>=15)add(56,'all',0,'změna úloh drží pozornost. Tahle spojovačka míchá všechny směry najednou.');
+ return L}
+const _ls24=lessons;lessons=function(){const L=_ls24();matchCards().forEach(c=>{if(!L.some(x=>x.f===c.f))L.push(c)});return variety(L)};
+/* překlady do JP */
+[['🔗 Spojovačky','🔗 マッチング'],['🔗 Spojovačka: slova + překlad','🔗 マッチング：単語＋訳'],['🖼 Spojovačka: slova + obrázek','🖼 マッチング：単語＋絵'],['あ Spojovačka: písmena + přepis','あ マッチング：文字＋ローマ字'],['📖 Spojovačka: slova + přepis','📖 マッチング：単語＋ローマ字'],['🔄 Spojovačka: všechno naopak','🔄 マッチング：すべて逆向き'],['🎲 Spojovačka: všechno dohromady','🎲 マッチング：すべてミックス'],
+['Spoj japonské slovo s českým významem.','日本語の単語とチェコ語の意味をつなぎます。'],['Spoj slovo s obrázkem, bez češtiny.','チェコ語なしで、単語と絵をつなぎます。'],['Spoj hiraganu a katakanu s latinkou.','ひらがな・カタカナとローマ字をつなぎます。'],['Spoj japonské slovo s jeho zápisem latinkou.','日本語の単語とそのローマ字表記をつなぎます。'],['Totéž co výše, ale z překladu, obrázku a přepisu hledáš japonsky.','上と同じですが、訳・絵・ローマ字から日本語を探します。'],['Všechny čtyři typy v obou směrech v jednom kole.','4種類すべてを両方向で1ラウンドにまとめます。'],
+['Spoj slovo s překladem','単語と意味をつなごう'],['Spoj překlad se slovem','意味と単語をつなごう'],['Spoj slovo s obrázkem','単語と絵をつなごう'],['Spoj obrázek se slovem','絵と単語をつなごう'],['Spoj znak s přepisem','文字とローマ字をつなごう'],['Spoj přepis se znakem','ローマ字と文字をつなごう'],['Spoj slovo s přepisem','単語とローマ字をつなごう'],['Spoj přepis se slovem','ローマ字と単語をつなごう'],['Spojovačka hotová!','マッチング完了！']].forEach(a=>TR(...a));
+UIPL(/^Kolo (\d+) z (\d+)\. Klepni na jednu dlaždici a pak na tu, která k ní patří\.$/,m=>`ラウンド ${m[1]}／${m[2]}。1枚タップして、対応するもう1枚をタップします。`);
+UIPL(/^Hned napoprvé (\d+) z (\d+) · chyb (\d+) · \+(\d+) XP$/,m=>`一発正解 ${m[1]}／${m[2]} · ミス ${m[3]} · +${m[4]} XP`);
+{const T=' Jsi unavený, tohle je pohodová změna\\.',tj=x=>x?' お疲れのようです。気分転換にちょうどいいです。':'';
+ UIPL(new RegExp('^Proč: znáš (\\d+) znaků\\. Spojovačka je lehký způsob, jak je zpevnit bez psaní\\.('+T+')?$'),m=>`理由：${m[1]}個の文字を知っています。書かずに定着させる軽い方法です。`+tj(m[2]));
+ UIPL(new RegExp('^Proč: už umíš číst (\\d+) slov\\. Spoj je s významem, ať je poznáš na první pohled\\.('+T+')?$'),m=>`理由：${m[1]}語が読めます。意味とつなげて、一目でわかるようにしましょう。`+tj(m[2]));
+ UIPL(new RegExp('^Proč: (\\d+) tvých slov má obrázek\\. Obrázek ti dá význam bez češtiny\\.('+T+')?$'),m=>`理由：${m[1]}語に絵があります。チェコ語なしで意味がつかめます。`+tj(m[2]));
+ UIPL(new RegExp('^Proč: slovo ti dává smysl, ale potřebuješ ho i přečíst\\. Spojení se zápisem latinkou cvičí čtení\\.('+T+')?$'),m=>'理由：意味はわかっても、読めることも必要です。ローマ字とつなぐと読む力がつきます。'+tj(m[1]));
+ UIPL(new RegExp('^Proč: z češtiny, obrázku nebo přepisu vybavit japonské slovo je těžší než naopak\\. Tak si ho opravdu zafixuješ\\.('+T+')?$'),m=>'理由：訳・絵・ローマ字から日本語を思い出すほうが難しく、そのぶん定着します。'+tj(m[1]));
+ UIPL(new RegExp('^Proč: změna úloh drží pozornost\\. Tahle spojovačka míchá všechny směry najednou\\.('+T+')?$'),m=>'理由：課題を変えると集中が続きます。このマッチングはすべての方向を混ぜます。'+tj(m[1]))}
+home();
+</script>
 </body>
 </html>
