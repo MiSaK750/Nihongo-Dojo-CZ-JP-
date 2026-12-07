@@ -1247,9 +1247,9 @@ const ISSUE_REPO='MiSaK750/Nihongo-Dojo-CZ-JP-';
 const CATS={bug:['🐛','Bug'],preklad:['🌐','Chyba překladu'],jine:['📝','Jiné'],navrh:['💡','Návrh na lekce']},LBL={bug:'bug',preklad:'translation',navrh:'enhancement'};
 const JPRE=/[\u3040-\u30ff\u4e00-\u9fff]/;
 function wo(x){if(typeof x==='object')return x;let m=/^\s*JP:\s*(.*?)\s*(?:\|\s*CZ:\s*(.*))?$/.exec(x);if(m)return{j:m[1],c:m[2]||''};m=/^\s*CZ:\s*(.*)$/.exec(x);if(m)return{c:m[1]};return JPRE.test(x)?{j:x}:{c:x}}
-const wfmt=o=>[o.j&&'JP: '+o.j,o.c&&'CZ: '+o.c].filter(Boolean).join(' | ');
-const hasW=o=>has(o.j||o.c||'');
-const wrow=o=>(o.j?'<small>JP</small> <span class="jp">'+esc(o.j)+'</span>':'')+(o.j&&o.c?' · ':'')+(o.c?'<small>CZ</small> '+esc(o.c):'');
+let wfmt=o=>[o.j&&'JP: '+o.j,o.c&&'CZ: '+o.c].filter(Boolean).join(' | ');
+let hasW=o=>has(o.j||o.c||'');
+let wrow=o=>(o.j?'<small>JP</small> <span class="jp">'+esc(o.j)+'</span>':'')+(o.j&&o.c?' · ':'')+(o.c?'<small>CZ</small> '+esc(o.c):'');
 const cnt=c=>c==='navrh'?bundle().want.length:REP().filter(x=>(x.c||'jine')===c).length; // např. 'uzivatel/repo' -> zapne tlačítko "Odeslat jako GitHub issue"
 let _ix=null,_miss=[];
 const fieldsOf=it=>[it.q.replace(/\[[^\]]*\]/g,''),it.q.replace(/[\u4e00-\u9fff々]+\[([^\]]+)\]/g,'$1'),it.r,it.a,it.cz,it.sc,it.ex,it.t&&it.t.join('')].filter(Boolean).map(nz);
@@ -1841,6 +1841,98 @@ function whatPicked(){const p=WP;if(!p||!G)return;const cl=s=>String(s).replace(
  const b=$('#whb');if(b)b.closest('.row').remove();const fb=$('#fb'),r=fb.querySelector('.row');
  const t=`<div class="tip wpp">${h}</div>`;r?r.insertAdjacentHTML('beforebegin',t):fb.insertAdjacentHTML('beforeend',t);if(sp)speak(cl(sp.q))}
 [['🔍 Co jsem vybral já?','🔍 私が選んだのは？'],['Vybral jsi tento obrázek:','あなたが選んだ絵：'],['Vybral jsi slovo:','あなたが選んだ単語：'],['Jídlo, magie a příběh','食べ物・魔法・物語']].forEach(a=>TR(...a));
+home();
+</script>
+<style>
+.cell.hl{outline:3px solid var(--kin);position:relative;z-index:2;animation:hlp 1s ease-in-out 4}
+@keyframes hlp{50%{transform:scale(1.18);box-shadow:0 0 0 8px rgba(232,182,74,.45)}}
+#bbtn.hl27{box-shadow:0 0 0 4px var(--kin);animation:fl .6s 3}
+.ov27{position:fixed;inset:0;background:rgba(10,10,30,.6);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.box27{background:var(--washi);color:var(--sumi);border-radius:14px;padding:18px;max-width:420px}.box27 h3{margin:0 0 8px}.box27 p{margin:0 0 12px;line-height:1.5}
+.addn27{position:fixed;z-index:90;background:var(--washi);color:var(--sumi);border-radius:12px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.addn27::before{content:'';position:absolute;top:-8px;left:var(--cx,50%);margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:var(--washi)}
+.addn27 small{display:block;margin:2px 0 6px}
+</style>
+<script>
+/* ===== v27: skok na slovo, výběr lekce, „už vyřešeno“, neuznané odpovědi, rychlé přidání ===== */
+const clq=s=>String(s).replace(/\[[^\]]*\]/g,'');
+const LSX=['hira','kata','deriv','trans','pic','num','gen','tempo'],lessonKeys=()=>Object.keys(W).filter(k=>!LSX.includes(k));
+const _wx={};function inW(k,raw){if(!_wx[k]){_wx[k]=new Set();W[k].items.forEach(it=>fieldsOf(it).forEach(x=>_wx[k].add(x)))}const a=nz(raw),b=nz(clq(raw));return!!a&&(_wx[k].has(a)||_wx[k].has(b))}
+function missingLessons(o){const c=[o.j,o.r,o.c].filter(Boolean);if(!c.length)return lessonKeys();return lessonKeys().filter(k=>!c.some(x=>inW(k,x)))}
+const lopts=ks=>ks.map(k=>`<option value="${k}">${esc(W[k].name)}</option>`).join('');
+/* návrhy s cílovou lekcí */
+function wo(x){if(typeof x==='object')return x;const o={};String(x).split('|').forEach(p=>{const m=/^\s*(JP|CZ|LEKCE):\s*(.*?)\s*$/i.exec(p),t=p.trim();if(m){const k=m[1].toUpperCase();if(k==='JP')o.j=m[2];else if(k==='CZ')o.c=m[2];else{const key=Object.keys(W).find(w=>W[w].name===m[2]||w===m[2]);if(key)o.l=key}}else if(t&&!o.j&&!o.c){JPRE.test(t)?o.j=t:o.c=t}});return o}
+wfmt=o=>[o.j&&'JP: '+o.j,o.c&&'CZ: '+o.c,o.l&&W[o.l]&&'LEKCE: '+W[o.l].name].filter(Boolean).join(' | ');
+hasW=o=>o.l?(o.j||o.c?inW(o.l,o.j||o.c):false):has(o.j||o.c||'');
+{const _wr=wrow;wrow=o=>_wr(o)+(o.l&&W[o.l]?' · <small>do lekce: '+esc(W[o.l].name)+'</small>':'')}
+function pushWant(o){S.want=S.want||[];const t=wfmt(o);if(S.want.map(x=>wfmt(wo(x))).includes(t))return false;S.want.push(t);save();return true}
+function repAddWord(){const j=$('#wj').value.trim(),c=$('#wc').value.trim(),l=$('#wl')?$('#wl').value:'';if(!j&&!c)return;const o={j,c};if(l)o.l=l;
+ if(hasW(o))return toast(l?'✓ Tohle už v téhle lekci je, nepřidáno':'✓ Tohle už v lekcích je, nepřidáno');
+ if(!pushWant(o))return toast('Už je na seznamu');$('#wj').value=$('#wc').value='';wlFill();toast(`Přidáno (na seznamu ${S.want.length})`);repDraw()}
+function wlFill(){const sel=$('#wl');if(!sel)return;const v=sel.value,j=$('#wj').value.trim(),c=$('#wc').value.trim(),ms=(j||c)?missingLessons({j,c}):lessonKeys();
+ sel.innerHTML='<option value="">Do lekce: kamkoli / nevím</option>'+lopts(ms);if(ms.includes(v))sel.value=v}
+const _rp27=rep;rep=function(){_rp27();const c=$('#wc');if(c){c.insertAdjacentHTML('afterend','<select class="ti" id="wl" aria-label="Lekce" style="width:auto;max-width:210px"></select>');wlFill();$('#wj').addEventListener('input',wlFill);c.addEventListener('input',wlFill)}
+ const p=document.querySelector('#app .sub');if(p)p.insertAdjacentHTML('afterend','<p class="sub" style="margin:0 0 10px"><span>Upozornění po přidání na seznam:</span> <button class="ghost" id="qt" onclick="toggleQuiet()"></button></p>');quietLbl()};
+function quietLbl(){const b=$('#qt');if(b)b.textContent=S.quiet?'vypnuto (jen krátká hláška)':'zapnuto'}
+function toggleQuiet(){S.quiet=S.quiet?0:1;save();quietLbl()}
+/* hledání: skok na slovo + výběr lekce */
+function findExact(raw){const q=nz(raw);if(!q)return null;for(const k of Object.keys(W)){if(k==='pic')continue;const it=W[k].items.find(i=>fieldsOf(i).some(x=>x===q));if(it)return{k,it}}return null}
+function goItem(k,ii){openW(k);setTimeout(()=>{const c=document.querySelector(`#grps .cell[onclick="det(${ii})"]`);if(!c)return;c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),4500)},150)}
+const _sr27=sres;sres=function(){_sr27();const raw=$('#sq').value.trim();if(!raw)return;
+ document.querySelectorAll('#sr .mc').forEach(b=>{const m=/openW\('(\w+)'\)/.exec(b.getAttribute('onclick')||''),q=b.querySelector('.jp'),k=m&&m[1];if(!k||!q)return;const ii=W[k].items.findIndex(i=>i.q===q.textContent);if(ii>=0)b.setAttribute('onclick',`goItem('${k}',${ii})`)});
+ const ex=findExact(raw);let html='';
+ if(ex){const it=ex.it,o={j:clq(it.q),r:it.r,c:W[ex.k].kana?'':it.a},ms=missingLessons(o);if(ms.length)html=`<div class="tip" style="margin-top:12px"><div class="wpl">📚 Chci ho i v jiné lekci:</div><select class="ti" id="sxl" style="width:auto;max-width:100%">${lopts(ms)}</select> <button class="ghost" onclick="searchLesson()">Přidat na seznam</button></div>`;
+  if(html)$('#sr').insertAdjacentHTML('beforeend',html)}
+ else{const b=document.querySelector('#sr .play');if(b)b.closest('.row').insertAdjacentHTML('beforebegin',`<div class="tip" style="margin-top:12px"><div class="wpl">📚 V jaké lekci bys ho uvítal(a)?</div><select class="ti" id="sxl" style="width:auto;max-width:100%"><option value="">Kamkoli / nevím</option>${lopts(lessonKeys())}</select></div>`)}};
+function searchLesson(){const raw=$('#sq').value.trim(),ex=findExact(raw),l=$('#sxl').value;if(!ex||!l)return;const it=ex.it,o={j:clq(it.q),c:W[ex.k].kana?'':it.a,l};
+ if(!pushWant(o))return toast('Už je na seznamu');toast('Přidáno na seznam: '+W[l].name);$('#sxl').querySelector(`option[value="${l}"]`).remove()}
+addWant=function(){const raw=$('#sq').value.trim();if(!raw)return;const o=wo(raw),l=$('#sxl')?$('#sxl').value:'';if(l)o.l=l;pushWant(o);toast('Uloženo na seznam'+(l?': '+W[l].name:''));sres()};
+/* „už vyřešeno“ */
+const cvv=s=>nz(s).replace(/ou/g,'o').replace(/oo/g,'o').replace(/aa/g,'a').replace(/ii/g,'i').replace(/uu/g,'u').replace(/ee/g,'e');
+const RESOLVED=[
+ {t:'Částice は / へ / を',test:o=>['は','へ','を'].includes(o.q),why:'Jako samostatná částice se は čte „wa“, へ „e“ a を „o“. V abecedě je to ha / he / wo, ale ve větě se čtou jinak. Proto je u nich žlutý řádek s nápovědou.'},
+ {t:'Obrázek může mít víc správných slov',test:o=>!!o.pic&&o.c!=='uznat',why:'Obrázek bývá obecnější než jedno slovo: u „jíst“ uznáváme i konkrétní jídlo (ramen, sushi…) a naopak. Zamýšlená odpověď je označená čárkovaně. Když ti rozumná odpověď neprošla, použij 🚩 po odpovědi.'},
+ {t:'Dlouhé samohlásky',test:o=>!!o.typed&&!!o.r&&nz(o.typed)!==nz(o.r)&&cvv(o.typed)===cvv(o.r),why:'Dlouhé samohlásky se píšou zdvojeně: ー → aa / ii / uu / ee / oo a おう → ou (třeba „raamen“, „arigatou“). Je to Hepburnův přepis bez čárek nad písmeny. Krátké „arigato“ je jiný zápis, proto neprošlo.'},
+ {t:'Změna čtení u čísel',test:o=>/三百|六百|八百|三千|八千/.test(o.q||''),why:'Čtení se tu opravdu mění: 300 sanbyaku, 600 roppyaku, 800 happyaku, 3000 sanzen, 8000 hassen. Je to pravidelná změna výslovnosti, ne chyba.'}];
+const resolvedFor=o=>RESOLVED.find(e=>{try{return e.test(o)}catch(_){return false}});
+function resDlg(e,go){const d=document.createElement('div');d.className='ov27';d.innerHTML=`<div class="box27"><h3>ℹ️ ${e.t}</h3><p>${e.why}</p><div class="row"><button class="play" id="r27a">Rozumím</button><button class="ghost" id="r27b">Přesto nahlásit</button></div></div>`;document.body.appendChild(d);
+ d.querySelector('#r27a').onclick=()=>d.remove();d.querySelector('#r27b').onclick=()=>{d.remove();go()}}
+/* hlášení: dedupe s kategorií, cyklus kategorií, nová kategorie */
+CATS.uznat=['🚩','Neuznaná odpověď'];LBL.uznat='enhancement';
+function repAdd(o){const r=REP(),c=o.c||'jine';if(o.id&&r.some(x=>x.k===o.k&&x.id===o.id&&(x.c||'jine')===c&&(x.n||'')===(o.n||'')))return false;if(!o.id&&r.some(x=>x.n===o.n&&!x.id))return false;r.push({...o,ts:Date.now()});save();badge();return true}
+function repCat(i){const o=['bug','preklad','jine','uznat'],x=REP()[i];x.c=o[(o.indexOf(x.c||'jine')+1)%o.length];save();repDraw()}
+const _raf27=repAddFree;repAddFree=function(){const el=$('#rq'),n=el?el.value.trim():'';const e=n&&resolvedFor({n,c:$('#rc').value});if(e)return resDlg(e,_raf27);_raf27()};
+/* rychlé přidání během kurzu */
+function addedNote(ok,msg){const b=$('#bbtn');if(b){b.classList.add('flash','hl27');setTimeout(()=>b.classList.remove('hl27'),2600)}
+ const t=msg||(ok?'✓ Přidáno na seznam':'Tohle už na seznamu je');if(S.quiet){toast(t);return}
+ const old=$('#addn');if(old)old.remove();const d=document.createElement('div');d.id='addn';d.className='addn27';
+ d.innerHTML=`<b>${t}</b><small>Až dokončíš kurz, najdeš to v 🐞 nahoře nebo v 📮 Hlášení.</small><div class="row" style="justify-content:flex-start"><button class="ghost" id="aq">Příště neupozorňovat</button></div>`;document.body.appendChild(d);
+ const w=Math.min(300,innerWidth-16);d.style.width=w+'px';let top=8,cx=w/2;if(b){const r=b.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){top=r.bottom+10;cx=r.left+r.width/2}}
+ const left=Math.max(8,Math.min(innerWidth-w-8,cx-w/2));d.style.top=top+'px';d.style.left=left+'px';d.style.setProperty('--cx',Math.max(14,Math.min(w-14,cx-left))+'px');
+ d.querySelector('#aq').onclick=()=>{S.quiet=1;save();d.remove();toast('Dobře, příště jen krátká hláška')};setTimeout(()=>d.remove(),6000)}
+function repQuick(c){if(!(G&&G.q&&G.q.it&&!G.over))return rep();const it=G.q.it,o={k:G.k,id:it.id,q:it.q,a:it.a||it.r||'',m:G.mode,c:CATS[c]?c:'preklad',pic:!!G.q.img,r:it.r},go=()=>addedNote(repAdd(o)),e=resolvedFor(o);e?resDlg(e,go):go()}
+function lessonAsk(){const it=G&&G.q&&G.q.it;if(!it)return;const ms=missingLessons({j:clq(it.q),r:it.r,c:G.w.kana?'':it.a});if(!ms.length)return toast('Tohle už je ve všech lekcích');
+ $('#lq').innerHTML=`<div class="tip" style="margin-top:8px"><div class="wpl">Ve které lekci by sis to chtěl(a) taky procvičit?</div><select class="ti" id="lqs" style="width:auto;max-width:100%">${lopts(ms)}</select> <input class="ti" id="lqj" placeholder="Jak se to má psát? (nepovinné, např. 肉)" style="max-width:270px;text-align:left" autocomplete="off"> <button class="play" onclick="lessonAdd()">Přidat</button></div>`}
+function lessonAdd(){const it=G&&G.q&&G.q.it;if(!it)return;const l=$('#lqs').value,j=($('#lqj').value.trim())||clq(it.q),o={j,c:G.w.kana?'':it.a,l};
+ if(hasW(o)){toast('✓ Tohle už v téhle lekci je');return}$('#lq').innerHTML='';addedNote(pushWant(o),'✓ Přidáno do návrhů pro: '+W[l].name)}
+const _dq27=drawQ;drawQ=function(){_dq27();const r=$('#rpr');if(!r)return;
+ r.outerHTML=`<div id="rpr" class="row" style="justify-content:center;margin-top:18px;gap:6px"><button class="ghost" style="padding:4px 10px;font-size:.8rem" onclick="repQuick('preklad')">🐞 Přidat na seznam</button><button class="ghost" style="padding:4px 10px;font-size:.8rem" onclick="lessonAsk()">📚 Přidat do lekce…</button></div><div id="lq"></div>`};
+/* neuznaná odpověď */
+const _sub27=submit;submit=function(v){const q=G&&!G.done&&G.q,g=q?{c0:G.combo,q,tm:G.mode==='time'}:null;let typed=v;if(g&&q.kd==='type'){const t=$('#ti');typed=(t&&t.value)||v}
+ _sub27(v);if(!g||!G||!G.done||g.tm||G.combo>g.c0)return;
+ const ans=q.kd==='build'?(G.pick||[]).map(x=>x.s).join(''):typed;G.lw={it:q.it,ans:String(ans==null?'':ans),pic:!!q.img,kd:q.kd};
+ const fb=$('#fb');if(!fb||$('#acc'))return;const b='<div class="row" style="margin-top:8px"><button class="ghost" id="acc" onclick="repAccept()">🚩 Moje odpověď měla projít</button></div>',r=fb.querySelector('.row');r?r.insertAdjacentHTML('beforebegin',b):fb.insertAdjacentHTML('beforeend',b)};
+function repAccept(){const p=G&&G.lw;if(!p)return;const it=p.it;let ans=p.ans;if(p.pic&&p.kd==='fwd'){const w=G.w.items.find(x=>emo(x)===ans);if(w)ans=clq(w.q)+' ('+w.r+')'}
+ const o={k:G.k,id:it.id,q:it.q,a:it.a||it.r||'',m:G.mode,c:'uznat',n:'moje odpověď: '+ans,typed:p.ans,r:it.r,pic:p.pic},go=()=>{const a=$('#acc');if(a)a.closest('.row').remove();addedNote(repAdd(o),'✓ Přidáno na seznam (neuznaná odpověď)')},e=resolvedFor(o);e?resDlg(e,go):go()}
+[['🐞 Přidat na seznam','🐞 リストに追加'],['📚 Přidat do lekce…','📚 レッスンに追加…'],['🚩 Moje odpověď měla projít','🚩 私の答えも正解にしてほしい'],['Ve které lekci by sis to chtěl(a) taky procvičit?','どのレッスンでも練習したいですか？'],['📚 Chci ho i v jiné lekci:','📚 別のレッスンにも入れてほしい：'],['📚 V jaké lekci bys ho uvítal(a)?','📚 どのレッスンにあるといいですか？'],['Kamkoli / nevím','どこでも／わからない'],['Do lekce: kamkoli / nevím','レッスン：どこでも／わからない'],['Přidat na seznam','リストに追加'],['✓ Přidáno na seznam','✓ リストに追加しました'],['Tohle už na seznamu je','すでにリストにあります'],['Příště neupozorňovat','次回から通知しない'],['Až dokončíš kurz, najdeš to v 🐞 nahoře nebo v 📮 Hlášení.','コースが終わったら、上の🐞か📮レポートで確認できます。'],['Rozumím','わかりました'],['Přesto nahlásit','それでも報告する'],['Upozornění po přidání na seznam:','リスト追加後の通知：'],['zapnuto','オン'],['vypnuto (jen krátká hláška)','オフ（短いメッセージのみ）']].forEach(a=>TR(...a));
+home();
+</script>
+<style>.olc{display:block;margin:18px 0;padding:12px 14px;border:2px dashed var(--kin);border-radius:12px;text-align:center;color:inherit;text-decoration:none;font-weight:700}.olc:hover,.olc:focus-visible{background:rgba(232,182,74,.15)}.olc small{display:block;font-weight:400;opacity:.8;margin-top:2px}</style>
+<script>
+/* ===== v28: odkaz na další kurzy jazyků ===== */
+const _h28=home;home=function(){_h28();const w=$('.worlds');if(!w||$('#olc'))return;
+ w.insertAdjacentHTML('afterend','<a id="olc" class="olc" href="https://misak750.github.io/#kurzy-jazyku" target="_blank" rel="noopener noreferrer">🌍 Další kurzy jazyků<small>Otevře se v nové kartě ↗</small></a>')};
+[['🌍 Další kurzy jazyků','🌍 他の言語コース'],['Otevře se v nové kartě ↗','新しいタブで開きます ↗']].forEach(a=>TR(...a));
 home();
 </script>
 </body>
