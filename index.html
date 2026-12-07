@@ -1666,7 +1666,7 @@ const MTC={
  wr:{t:'📖 Spojovačka: slova + přepis',d:'Spoj japonské slovo s jeho zápisem latinkou.',v:[['wr',0]]},
  rv:{t:'🔄 Spojovačka: všechno naopak',d:'Totéž co výše, ale z překladu, obrázku a přepisu hledáš japonsky.',v:MTA.map(k=>[k,1])},
  all:{t:'🎲 Spojovačka: všechno dohromady',d:'Všechny čtyři typy v obou směrech v jednom kole.',v:[...MTA.map(k=>[k,0]),...MTA.map(k=>[k,1])]}};
-const MTT={jp:(x,v)=>{const n=[...x.jp].length;return`<span class="jp" style="font-size:${n>6?'1.1rem':n>4?'1.4rem':'1.8rem'}">${x.jp}</span>${x.hint&&v.b!=='ro'?`<small>${x.hint}</small>`:''}`},cz:x=>x.cz,ro:x=>`<b>${x.ro}</b>`,em:x=>SV(x.em)};
+const MTT={jp:(x,v)=>{const n=[...x.jp].length;return`<span class="jp" style="font-size:${n>6?'1.1rem':n>4?'1.4rem':'1.8rem'}">${x.jp}</span>${x.hint&&S.mtRo&&v.b!=='ro'?`<small>${x.hint}</small>`:''}`},cz:x=>x.cz,ro:x=>`<b>${x.ro}</b>`,em:x=>SV(x.em)};
 function mtMark(id,ok){const m=S.m[id]||0;S.m[id]=ok?(m<4?m+1:m):Math.max(0,m-1);if(ok)delete S.err[id];else S.err[id]=1;S.t[id]=Date.now()}
 function mtXp(g){const b=lvl();S.xp+=g;MT.xp+=g;if(lvl()>b){toast(`Level up! Lv ${lvl()}`);sfx.up()}hud()}
 function mtPick(p,n,kl,kr,u){const s=new Set(),o=[];
@@ -1934,6 +1934,22 @@ const _h28=home;home=function(){_h28();const w=$('.worlds');if(!w||$('#olc'))ret
  w.insertAdjacentHTML('afterend','<a id="olc" class="olc" href="https://misak750.github.io/#kurzy-jazyku" target="_blank" rel="noopener noreferrer">🌍 Další kurzy jazyků<small>Otevře se v nové kartě ↗</small></a>')};
 [['🌍 Další kurzy jazyků','🌍 他の言語コース'],['Otevře se v nové kartě ↗','新しいタブで開きます ↗']].forEach(a=>TR(...a));
 home();
+</script>
+<style>.ctxh.off,small.ctx.off{display:none}.ctxw{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 auto 10px}.ctxw button{padding:3px 10px;font-size:.8rem}</style>
+<script>
+/* ===== v29: přepis ve spojovačkách a nápovědy は/へ/を jsou volitelné (výchozí: vypnuto) ===== */
+const _md29=mtDraw;mtDraw=function(){_md29();const c=MT.cur;if(c.v.b==='ro')return;const h=document.querySelector('#app h2.jp');if(!h)return;
+ h.insertAdjacentHTML('afterend','<div class="row" style="justify-content:center;margin-bottom:4px"><button class="ghost" id="mtro" style="padding:3px 10px;font-size:.8rem"></button></div>');
+ const b=$('#mtro'),lb=()=>b.textContent=S.mtRo?'Přepis: zapnutý':'Přepis: vypnutý';lb();b.onclick=()=>{S.mtRo=S.mtRo?0:1;save();lb();mtUpd()}};
+const _ch29=ctxHints;ctxHints=function(){_ch29();ctxApply()};
+function ctxApply(){document.querySelectorAll('.ctxh,small.ctx').forEach(e=>{if(e.dataset.c29)return;e.dataset.c29=1;if(!S.ctx)e.classList.add('off');
+ const w=document.createElement('div');w.className='ctxw';const a=document.createElement('button'),k=document.createElement('button');a.className=k.className='ghost';
+ const la=()=>a.textContent=e.classList.contains('off')?'💡 Ukázat nápovědu':'🙈 Schovat nápovědu',lk=()=>k.textContent=S.ctx?'📌 Vždy ukazovat: zapnuto':'📌 Vždy ukazovat: vypnuto';la();lk();
+ a.onclick=()=>{e.classList.toggle('off');la()};
+ k.onclick=()=>{S.ctx=S.ctx?0:1;save();document.querySelectorAll('.ctxh,small.ctx').forEach(x=>x.classList.toggle('off',!S.ctx));document.querySelectorAll('.ctxw').forEach(z=>{const b=z.children;b[0].textContent=S.ctx?'🙈 Schovat nápovědu':'💡 Ukázat nápovědu';b[1].textContent=S.ctx?'📌 Vždy ukazovat: zapnuto':'📌 Vždy ukazovat: vypnuto'})};
+ w.append(a,k);e.after(w)})}
+[['Přepis: zapnutý','ローマ字：オン'],['Přepis: vypnutý','ローマ字：オフ'],['💡 Ukázat nápovědu','💡 ヒントを見る'],['🙈 Schovat nápovědu','🙈 ヒントを隠す'],['📌 Vždy ukazovat: zapnuto','📌 常に表示：オン'],['📌 Vždy ukazovat: vypnuto','📌 常に表示：オフ']].forEach(a=>TR(...a));
+ctxApply();
 </script>
 </body>
 </html>
